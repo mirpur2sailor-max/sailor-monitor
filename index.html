@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c1a3a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Refill Monitor"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <title>Display Refill Monitor</title>
+<script>try{var th=localStorage.getItem("sdm.theme");if(th==='"light"'||th==='"dark"')document.documentElement.setAttribute("data-theme",JSON.parse(th))}catch(e){}</script>
 <style>
 /* Layout: one-column phone app. Setup -> Scan -> Result, sticky bottom action bar.
    Palette: deep teal (action), chalk neutrals, red = missing on display, green = present. */
@@ -150,6 +151,18 @@ textarea{min-height:90px;font-family:var(--f-code)}
 .empty{text-align:center;padding:28px 10px;color:var(--muted)}
 .note{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:.88rem}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;z-index:9;font-size:.9rem;max-width:calc(100% - 32px)}
+.gear{width:44px;height:44px;flex:none;border:1px solid var(--line);background:var(--surface);border-radius:12px;display:grid;place-items:center;cursor:pointer;padding:0}
+.gear svg{width:22px;height:22px}
+.topr{display:flex;align-items:center;gap:8px;min-width:0;justify-content:flex-end}
+.pill{max-width:none;min-width:0}
+input[type=password]{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px}
+.check{display:flex;align-items:center;gap:10px;min-height:40px;font-size:.92rem}
+.check input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stats div{background:var(--surface2);border-radius:10px;padding:8px;text-align:center;font-size:.8rem;color:var(--muted)}
+.stats b{display:block;font-size:1.25rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.filebtn{position:relative}
+a{color:var(--accent)}
 details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
 .multi{border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:400;font-size:1rem}
 .multi summary{font-weight:400;min-height:44px;padding:6px 12px;justify-content:space-between;gap:10px;list-style:none}
@@ -165,79 +178,119 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
       <img class="logo" alt="Sailor" src="data:image/png;base64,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">
       <div class="eyebrow">Sales &amp; Distribution<br>Display Monitoring</div>
     </div>
-    <div class="pill"><b>Stock report</b><span id="dataInfo"></span></div>
+    <div class="topr">
+      <div class="pill"><b data-t9n>Stock report</b><span id="dataInfo"></span></div>
+      <button type="button" class="gear" id="gearBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+    </div>
   </header>
   <section class="hero">
-    <div class="eb">Sailor Retail Control Panel</div>
-    <h2>Size Display Refill Monitor</h2>
-    <p>Scan the products on display, compare them with the stock report and get a <b>refill list</b> of missing sizes for the store.</p>
+    <div class="eb" data-t9n>Sailor Retail Control Panel</div>
+    <h2 data-t9n>Size Display Refill Monitor</h2>
+    <p data-t9n>Scan the products on display, compare them with the stock report and get a refill list of missing sizes for the store.</p>
   </section>
 
   <!-- Setup -->
   <main id="vSetup" class="stack">
     <section class="card" id="syncCard" hidden>
       <div class="sechead">
-        <h2 class="sec-title">Stock report</h2>
-        <button type="button" class="toggle" id="syncBtn">Check for update</button>
+        <h2 class="sec-title" data-t9n>Stock report</h2>
+        <button type="button" class="toggle" id="syncBtn" data-t9n>Check for update</button>
       </div>
       <div class="small upmsg" id="syncMsg" role="status" aria-live="polite"></div>
       <form id="codeForm" hidden autocomplete="off" style="display:flex;gap:10px">
         <input type="password" id="codeIn" placeholder="Access code" aria-label="Access code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:1;min-width:0;width:auto">
-        <button class="btn" type="submit" style="flex:none;min-height:46px">Unlock</button>
+        <button class="btn" type="submit" style="flex:none;min-height:46px" data-t9n>Unlock</button>
       </form>
     </section>
     <section class="card" aria-labelledby="fh">
-      <h2 class="sec-title" id="fh">Choose the section to scan</h2>
+      <h2 class="sec-title" id="fh" data-t9n>Choose the section to scan</h2>
       <div class="f" style="font-weight:600;font-size:.88rem">
-        <span id="modeLabel">How is this section displayed?</span>
+        <span id="modeLabel" data-t9n>How is this section displayed?</span>
         <div class="chips" id="fMode" role="group" aria-labelledby="modeLabel" style="margin-top:6px">
-          <button type="button" class="chip" data-mode="size" aria-pressed="true">Size-wise (every size)</button>
-          <button type="button" class="chip" data-mode="style" aria-pressed="false">Style &amp; Colour (any one size)</button>
+          <button type="button" class="chip" data-mode="size" aria-pressed="true" data-t9n>Size-wise (every size)</button>
+          <button type="button" class="chip" data-mode="style" aria-pressed="false" data-t9n>Style &amp; Colour (any one size)</button>
         </div>
         <div class="muted small" id="modeHelp" style="font-weight:400;margin-top:6px"></div>
       </div>
-      <label class="f">Gender<select id="fG"></select></label>
-      <label class="f">Master Category<select id="fM"></select></label>
-      <label class="f">Category<select id="fC"></select></label>
+      <label class="f"><span data-t9n>Gender</span><select id="fG"></select></label>
+      <label class="f"><span data-t9n>Master Category</span><select id="fM"></select></label>
+      <label class="f"><span data-t9n>Category</span><select id="fC"></select></label>
       <div class="f" style="font-weight:600;font-size:.88rem">
-        <span id="seaLabel">Season (select one or more)</span>
+        <span id="seaLabel" data-t9n>Season (select one or more)</span>
         <details class="multi" id="fAbox">
           <summary aria-describedby="seaLabel"><span id="fAsum">All Season</span><span aria-hidden="true">▾</span></summary>
           <div class="opts" id="fA" role="group" aria-labelledby="seaLabel"></div>
         </details>
       </div>
       <div class="f" id="szWrap" style="font-weight:600;font-size:.88rem">
-        <span id="szLabel">Size (select one or more)</span>
+        <span id="szLabel" data-t9n>Size (select one or more)</span>
         <div class="chips" id="fS" role="group" aria-labelledby="szLabel" style="margin-top:6px"></div>
       </div>
       <div class="preview" id="fPreview"></div>
     </section>
 
     <section class="card" id="recentCard" hidden>
-      <h2 class="sec-title">Recent sections (re-scan every hour)</h2>
+      <h2 class="sec-title" data-t9n>Recent sections (re-scan every hour)</h2>
       <div class="recent" id="recent"></div>
     </section>
 
-    <section class="card" id="updCard">
-      <div class="sechead">
-        <h2 class="sec-title">Update stock report</h2>
-        <button type="button" class="toggle" id="helpBtn" aria-expanded="false" aria-controls="updHelp">How to update <span aria-hidden="true">▾</span></button>
-      </div>
-      <div id="updHelp" class="stack" hidden style="gap:10px">
-      <ol class="steps small">
-        <li>Export the latest outlet stock report from your system as an Excel file (.xlsx). Keep the column headings in the first rows.</li>
-        <li>Save the file on this phone (Downloads or Files). If it is in WhatsApp or email, download it first.</li>
-        <li>Tap <b>Choose stock report file</b> below and select the file. Wait 10 to 30 seconds while it is read.</li>
-        <li>When the green message "Stock report updated" appears, the new data is active. The report name and SKU count show at the top right.</li>
-        <li>Scan sections again. Items with zero or negative stock are ignored automatically.</li>
-      </ol>
-      <p class="small muted" style="margin:0">Required columns: BARCODE, GENDER, MASTER CATEGORY, CATEGORY, STYLE CODE, COLOUR, SIZE, BALANCE, MRP. Order and capital letters do not matter. Extra columns are ignored. The data is kept on this device only, so repeat this on every phone that uses the app. On iPhone, first add the app to the Home Screen (Share, then Add to Home Screen) and upload the report inside that icon, otherwise Safari may clear it after a week of no use.</p>
-      </div>
-      <label class="btn" for="upFile" style="cursor:pointer">Choose stock report file</label>
-      <input type="file" id="upFile" hidden accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv">
-      <div class="small upmsg" id="upMsg" role="status" aria-live="polite"></div>
-      <button class="btn plain" id="resetData" hidden>Restore original report</button>
+  </main>
+
+  <!-- Settings -->
+  <main id="vSettings" class="stack" hidden>
+    <section class="card" id="lockCard">
+      <h2 class="sec-title" data-t9n>Admin settings</h2>
+      <form id="lockForm" class="stack" autocomplete="off" style="gap:10px">
+        <label class="f"><span data-t9n>Admin password</span><input type="password" id="admIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <button class="btn" type="submit" data-t9n>Unlock</button>
+        <div class="small upmsg" id="lockMsg" role="status" aria-live="polite"></div>
+      </form>
     </section>
+    <div id="setBody" class="stack" hidden>
+      <section class="card">
+        <h2 class="sec-title" data-t9n>Display</h2>
+        <div class="f" style="font-weight:600;font-size:.88rem"><span data-t9n>Language</span>
+          <div class="chips" id="setLang" role="group"><button type="button" class="chip" data-v="en">English</button><button type="button" class="chip" data-v="bn">বাংলা</button></div></div>
+        <div class="f" style="font-weight:600;font-size:.88rem"><span data-t9n>Theme</span>
+          <div class="chips" id="setTheme" role="group"><button type="button" class="chip" data-v="auto" data-t9n>Auto</button><button type="button" class="chip" data-v="light" data-t9n>Light</button><button type="button" class="chip" data-v="dark" data-t9n>Dark</button></div></div>
+        <label class="check"><input type="checkbox" id="setSound"> <span data-t9n>Scan sound and vibration</span></label>
+        <div class="muted small" data-t9n>These settings apply to this phone only.</div>
+      </section>
+      <section class="card">
+        <h2 class="sec-title" data-t9n>Publish stock report (all phones)</h2>
+        <label class="btn" for="pubFile" style="cursor:pointer" data-t9n>Choose stock report file</label>
+        <input type="file" id="pubFile" hidden accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv">
+        <div class="small upmsg" id="fileMsg" role="status" aria-live="polite"></div>
+        <div id="pubForm" class="stack" hidden style="gap:10px">
+          <div class="stats"><div><b id="sSku">0</b><span data-t9n>SKU with stock</span></div><div><b id="sPcs">0</b><span data-t9n>pieces</span></div><div><b id="sStyles">0</b><span data-t9n>styles</span></div><div><b id="sCols">0</b><span data-t9n>colours</span></div></div>
+          <label class="f"><span data-t9n>Report name shown in the app</span><input type="text" id="pLabel" autocomplete="off"></label>
+          <label class="f"><span data-t9n>Access code (employees enter this once)</span><input type="password" id="pCode" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label>
+          <label class="f" id="pCode2Wrap"><span data-t9n>Repeat the access code</span><input type="password" id="pCode2" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label>
+        </div>
+        <label class="f"><span data-t9n>GitHub token</span><input type="password" id="pToken" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <button class="btn" id="pubBtn" type="button" disabled data-t9n>Publish to app</button>
+        <div class="small upmsg" id="pubMsg" role="status" aria-live="polite"></div>
+        <details><summary data-t9n>How to create a GitHub token</summary>
+          <ol class="steps small">
+            <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com › New fine-grained token</a></li>
+            <li data-t9n>Repository access: Only select repositories, then sailor-monitor.</li>
+            <li data-t9n>Repository permissions: Contents, Read and write.</li>
+            <li data-t9n>Generate the token, copy it and paste it above.</li>
+          </ol></details>
+        <button class="btn plain" id="forgetBtn" type="button" data-t9n>Remove saved code and token from this phone</button>
+      </section>
+      <section class="card">
+        <h2 class="sec-title" data-t9n>Security</h2>
+        <details><summary data-t9n>Change admin password (all phones)</summary>
+          <div class="stack" style="gap:10px">
+            <label class="f"><span data-t9n>New password (at least 10 characters)</span><input type="password" id="np1" autocomplete="new-password"></label>
+            <label class="f"><span data-t9n>Repeat the new password</span><input type="password" id="np2" autocomplete="new-password"></label>
+            <button class="btn" id="npBtn" type="button" data-t9n>Change password</button>
+            <div class="small upmsg" id="npMsg" role="status" aria-live="polite"></div>
+          </div></details>
+        <button class="btn plain" id="clearRecent" type="button" data-t9n>Clear recent sections on this phone</button>
+      </section>
+    </div>
   </main>
 
   <!-- Scan -->
@@ -253,29 +306,29 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     </section>
 
     <section class="card">
-      <h2 class="sec-title">Barcode scan</h2>
+      <h2 class="sec-title" data-t9n>Barcode scan</h2>
       <form class="scanbox" id="scanForm" autocomplete="off">
         <input type="text" id="bcIn" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Scan or type barcode" aria-label="Barcode">
-        <button class="btn" type="submit">Add</button>
+        <button class="btn" type="submit" data-t9n>Add</button>
       </form>
       <div class="row">
-        <button class="btn ghost" id="camBtn" type="button">📷 Start camera</button>
-        <label class="btn ghost" id="photoLbl" style="cursor:pointer">🖼 Scan from photo<input type="file" id="photoIn" accept="image/*" capture="environment" hidden></label>
+        <button class="btn ghost" id="camBtn" type="button" data-t9n>📷 Start camera</button>
+        <label class="btn ghost" id="photoLbl" style="cursor:pointer"><span data-t9n>🖼 Scan from photo</span><input type="file" id="photoIn" accept="image/*" capture="environment" hidden></label>
       </div>
       <div id="reader" hidden></div>
       <div class="last idle" id="last" role="status" aria-live="polite">Scanned items appear here.</div>
       <div class="row">
-        <button class="btn plain" id="undoBtn" type="button">↩ Undo last</button>
-        <button class="btn plain" id="pasteBtn" type="button">Add many at once</button>
+        <button class="btn plain" id="undoBtn" type="button" data-t9n>↩ Undo last</button>
+        <button class="btn plain" id="pasteBtn" type="button" data-t9n>Add many at once</button>
       </div>
       <div id="pasteBox" hidden class="stack">
         <textarea id="pasteTxt" placeholder="One barcode per line (e.g. A149526)"></textarea>
-        <button class="btn" id="pasteGo" type="button">Add barcodes</button>
+        <button class="btn" id="pasteGo" type="button" data-t9n>Add barcodes</button>
       </div>
     </section>
 
     <section class="card">
-      <h2 class="sec-title">Recent scans</h2>
+      <h2 class="sec-title" data-t9n>Recent scans</h2>
       <div class="loglist" id="log"></div>
     </section>
   </main>
@@ -286,22 +339,22 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
       <div style="font-weight:700;overflow-wrap:anywhere" id="resTitle"></div>
       <div class="muted small" id="resTime"></div>
       <div class="tiles">
-        <div class="tile okk"><b id="tOk">0</b><span>On display</span></div>
-        <div class="tile miss"><b id="tMiss">0</b><span>Needs refill</span></div>
-        <div class="tile"><b id="tOut">0</b><span>Outside section</span></div>
+        <div class="tile okk"><b id="tOk">0</b><span data-t9n>On display</span></div>
+        <div class="tile miss"><b id="tMiss">0</b><span data-t9n>Needs refill</span></div>
+        <div class="tile"><b id="tOut">0</b><span data-t9n>Outside section</span></div>
       </div>
       <div class="note" id="resNote" hidden></div>
     </section>
 
     <div class="tabs" role="tablist" id="tabs">
-      <button class="tab" role="tab" data-t="refill" aria-selected="true">Refill list</button>
-      <button class="tab" role="tab" data-t="present" aria-selected="false">On display</button>
-      <button class="tab" role="tab" data-t="out" aria-selected="false">Outside section</button>
+      <button class="tab" role="tab" data-t="refill" aria-selected="true" data-t9n>Refill list</button>
+      <button class="tab" role="tab" data-t="present" aria-selected="false" data-t9n>On display</button>
+      <button class="tab" role="tab" data-t="out" aria-selected="false" data-t9n>Outside section</button>
     </div>
     <div class="row" id="refillTools">
-      <button class="btn plain" id="copyBtn">Copy list</button>
-      <button class="btn plain" id="copyStyBtn">Copy styles</button>
-      <button class="btn plain" id="csvBtn">Save CSV</button>
+      <button class="btn plain" id="copyBtn" data-t9n>Copy list</button>
+      <button class="btn plain" id="copyStyBtn" data-t9n>Copy styles</button>
+      <button class="btn plain" id="csvBtn" data-t9n>Save CSV</button>
     </div>
     <div class="stack" id="resList"></div>
   </main>
@@ -333,6 +386,203 @@ const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},
   del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
+
+/* ---------- language, theme ---------- */
+const BN={
+"Stock report": "স্টক রিপোর্ট",
+"Sailor Retail Control Panel": "সেইলর রিটেইল কন্ট্রোল প্যানেল",
+"Size Display Refill Monitor": "সাইজ ডিসপ্লে রিফিল মনিটর",
+"Scan the products on display, compare them with the stock report and get a refill list of missing sizes for the store.": "ডিসপ্লের পণ্য স্ক্যান করুন, স্টক রিপোর্টের সাথে মিলিয়ে যেসব সাইজ নেই তার রিফিল লিস্ট পান।",
+"Check for update": "আপডেট দেখুন",
+"Unlock": "আনলক",
+"Access code": "অ্যাক্সেস কোড",
+"Choose the section to scan": "কোন সেকশন স্ক্যান করবেন",
+"How is this section displayed?": "এই সেকশন কীভাবে ডিসপ্লে করা?",
+"Size-wise (every size)": "সাইজ অনুযায়ী (সব সাইজ)",
+"Style & Colour (any one size)": "স্টাইল ও কালার (যেকোনো এক সাইজ)",
+"Every size must be on display. The refill list shows each missing size.": "প্রতিটি সাইজ ডিসপ্লেতে থাকতে হবে। রিফিল লিস্টে প্রতিটি না-থাকা সাইজ দেখাবে।",
+"Use this for categories displayed by style and colour. One piece of any size counts. The refill list shows only style-colours with nothing on display.": "যেসব ক্যাটাগরি স্টাইল ও কালার অনুযায়ী ডিসপ্লে হয় তার জন্য। যেকোনো সাইজের একটি পিস থাকলেই গণনা হবে।",
+"Gender": "জেন্ডার",
+"Master Category": "মাস্টার ক্যাটাগরি",
+"Category": "ক্যাটাগরি",
+"All Gender": "সব জেন্ডার",
+"All Master Category": "সব মাস্টার ক্যাটাগরি",
+"All Master": "সব মাস্টার",
+"All Category": "সব ক্যাটাগরি",
+"All Season": "সব সিজন",
+"{n} seasons selected": "{n}টি সিজন বাছাই করা",
+"Season (select one or more)": "সিজন (এক বা একাধিক বাছুন)",
+"Size (select one or more)": "সাইজ (এক বা একাধিক বাছুন)",
+"Size": "সাইজ",
+"All Sizes": "সব সাইজ",
+"Style & Colour": "স্টাইল ও কালার",
+"This section has": "এই সেকশনে আছে",
+"style": "স্টাইল",
+"styles": "স্টাইল",
+"colour": "কালার",
+"colours": "কালার",
+" to check": " (চেক করতে হবে)",
+"system stock": "সিস্টেম স্টক",
+"pc": "পিস",
+"pcs": "পিস",
+"No stock report loaded yet. Use the Stock report box above.": "এখনো স্টক রিপোর্ট লোড হয়নি। উপরের স্টক রিপোর্ট বক্সটি ব্যবহার করুন।",
+"No stock report loaded yet. Check the internet connection, or ask the admin to publish one.": "এখনো স্টক রিপোর্ট নেই। ইন্টারনেট দেখুন অথবা অ্যাডমিনকে পাবলিশ করতে বলুন।",
+"Recent sections (re-scan every hour)": "সাম্প্রতিক সেকশন (প্রতি ঘণ্টায় আবার স্ক্যান)",
+"Scan due": "স্ক্যান বাকি",
+"Due soon": "শীঘ্রই",
+"On track": "ঠিক আছে",
+"just now": "এইমাত্র",
+"{m} min ago": "{m} মিনিট আগে",
+"{h} h {m} min ago": "{h} ঘণ্টা {m} মিনিট আগে",
+"Last scan {a} · {n} needed refill": "শেষ স্ক্যান {a} · রিফিল লাগবে ছিল {n}",
+"Start scanning": "স্ক্যান শুরু করুন",
+"← Back": "← ফিরে যান",
+"← Sections": "← সেকশন",
+"Finish · Results": "শেষ · ফলাফল",
+"Scan more": "আরও স্ক্যান",
+"New section": "নতুন সেকশন",
+"Press again to discard this scan": "এই স্ক্যান বাতিল করতে আবার চাপুন",
+"No items match this selection": "এই বাছাইয়ে কোনো পণ্য নেই",
+"Barcode scan": "বারকোড স্ক্যান",
+"Scan or type barcode": "বারকোড স্ক্যান বা টাইপ করুন",
+"Add": "যোগ",
+"📷 Start camera": "📷 ক্যামেরা চালু",
+"⏹ Stop camera": "⏹ ক্যামেরা বন্ধ",
+"🖼 Scan from photo": "🖼 ছবি থেকে স্ক্যান",
+"Scanned items appear here.": "স্ক্যান করা পণ্য এখানে দেখাবে।",
+"↩ Undo last": "↩ শেষটি বাতিল",
+"Add many at once": "একসাথে অনেকগুলো",
+"One barcode per line (e.g. A149526)": "প্রতি লাইনে একটি বারকোড (যেমন A149526)",
+"Add barcodes": "বারকোড যোগ করুন",
+"Recent scans": "সাম্প্রতিক স্ক্যান",
+"Found on display {h} / {t} {u} · Total scanned {n} pcs": "ডিসপ্লেতে পাওয়া {h} / {t} {u} · মোট স্ক্যান {n} পিস",
+"style-colours": "স্টাইল-কালার",
+"items": "আইটেম",
+"Unknown": "অজানা",
+"Outside section": "সেকশনের বাইরে",
+"(this barcode: {n} pcs)": "(এই বারকোড: {n} পিস)",
+"style-colour counted": "স্টাইল-কালার গণনা হয়েছে",
+"Not in this section": "এই সেকশনের নয়",
+"Not in stock report": "স্টক রিপোর্টে নেই",
+"Last scan undone: {b}": "শেষ স্ক্যান বাতিল: {b}",
+"{n} barcodes added": "{n}টি বারকোড যোগ হয়েছে",
+"Scanner library failed to load": "স্ক্যানার লোড হয়নি",
+"The camera could not start. Allow camera access, or scan from a photo or type the code.": "ক্যামেরা চালু হয়নি। ক্যামেরার অনুমতি দিন, অথবা ছবি থেকে স্ক্যান করুন বা কোড টাইপ করুন।",
+"Could not read a barcode in the photo. Take a close, sharp photo of one barcode.": "ছবিতে বারকোড পড়া যায়নি। একটি বারকোডের কাছ থেকে স্পষ্ট ছবি তুলুন।",
+"On display": "ডিসপ্লেতে আছে",
+"Needs refill": "রিফিল লাগবে",
+"Refill list": "রিফিল লিস্ট",
+"Copy list": "লিস্ট কপি",
+"Copy styles": "স্টাইল কপি",
+"Save CSV": "CSV সেভ",
+"Scanned": "স্ক্যান হয়েছে",
+"Next scan around": "পরবর্তী স্ক্যান আনুমানিক",
+"Since the last scan, {nn} more {u} left the display (sold); {ns} {u} from the previous refill list are still not back on display.": "গত স্ক্যানের পর আরও {nn}টি {u} ডিসপ্লে থেকে চলে গেছে (বিক্রি); আগের রিফিল লিস্টের {ns}টি {u} এখনো ফেরেনি।",
+"Copied": "কপি হয়েছে",
+"Could not copy": "কপি করা যায়নি",
+"Copied {x}": "{x} কপি হয়েছে",
+"Copy style number": "স্টাইল নম্বর কপি",
+"Copied style {x}": "স্টাইল {x} কপি হয়েছে",
+"Copy barcode": "বারকোড কপি",
+"Copied barcode {x}": "বারকোড {x} কপি হয়েছে",
+"List copied": "লিস্ট কপি হয়েছে",
+"{n} style numbers copied": "{n}টি স্টাইল নম্বর কপি হয়েছে",
+"Could not save the file. Use Copy list instead.": "ফাইল সেভ হয়নি। লিস্ট কপি ব্যবহার করুন।",
+"Refilled": "রিফিল হয়েছে",
+"Style refilled": "স্টাইল রিফিল হয়েছে",
+"All sizes of this style refilled": "এই স্টাইলের সব সাইজ রিফিল হয়েছে",
+"New": "নতুন",
+"Still pending": "এখনো বাকি",
+"All style-colours are on display. No refill needed.": "সব স্টাইল-কালার ডিসপ্লেতে আছে। রিফিল লাগবে না।",
+"All items are on display. No refill needed.": "সব পণ্য ডিসপ্লেতে আছে। রিফিল লাগবে না।",
+"Nothing scanned yet.": "এখনো কিছু স্ক্যান হয়নি।",
+"System stock {n} pcs": "সিস্টেম স্টক {n} পিস",
+"Display any one size:": "যেকোনো এক সাইজ ডিসপ্লে করুন:",
+"On display:": "ডিসপ্লেতে আছে:",
+"System stock {n} pcs → est. in store {n}": "সিস্টেম স্টক {n} পিস → স্টোরে আনুমানিক {n}",
+"Scanned {s} pcs · System stock {n}": "স্ক্যান {s} পিস · সিস্টেম স্টক {n}",
+"est. in store {n}": "স্টোরে আনুমানিক {n}",
+"No items from outside this section were scanned.": "সেকশনের বাইরের কোনো পণ্য স্ক্যান হয়নি।",
+"Saved report {l} (updated {t}). Checking for a newer one…": "সেভ করা রিপোর্ট {l} (আপডেট {t})। নতুন আছে কি দেখা হচ্ছে…",
+"Using the saved report {l} (updated {t}). Could not check for a newer one.": "সেভ করা রিপোর্ট {l} চলছে (আপডেট {t})। নতুন আছে কি দেখা যায়নি।",
+"Check the internet connection.": "ইন্টারনেট সংযোগ দেখুন।",
+"Up to date: {l} (updated {t}).": "সর্বশেষ রিপোর্ট: {l} (আপডেট {t})।",
+"Enter the access code to load the stock report {l}.": "স্টক রিপোর্ট {l} লোড করতে অ্যাক্সেস কোড দিন।",
+"Stock report updated: {l} (updated {t}).": "স্টক রিপোর্ট আপডেট হয়েছে: {l} (আপডেট {t})।",
+"Stock report loaded: {l} (updated {t}).": "স্টক রিপোর্ট লোড হয়েছে: {l} (আপডেট {t})।",
+"The access code did not work. Enter it again.": "অ্যাক্সেস কোড কাজ করেনি। আবার দিন।",
+"Checking the code…": "কোড যাচাই হচ্ছে…",
+"That code is not correct. Check it and try again.": "কোডটি সঠিক নয়। আবার চেষ্টা করুন।",
+"Admin settings": "অ্যাডমিন সেটিংস",
+"Admin password": "অ্যাডমিন পাসওয়ার্ড",
+"Open the app from its https link.": "https লিংক থেকে অ্যাপ খুলুন।",
+"Checking…": "যাচাই হচ্ছে…",
+"Wrong password.": "ভুল পাসওয়ার্ড।",
+"Display": "ডিসপ্লে সেটিং",
+"Language": "ভাষা",
+"Theme": "থিম",
+"Auto": "অটো",
+"Light": "লাইট",
+"Dark": "ডার্ক",
+"Scan sound and vibration": "স্ক্যানের শব্দ ও ভাইব্রেশন",
+"These settings apply to this phone only.": "এই সেটিংস শুধু এই ফোনে কার্যকর।",
+"Publish stock report (all phones)": "স্টক পাবলিশ (সব ফোনে)",
+"Choose stock report file": "স্টক রিপোর্ট ফাইল বাছুন",
+"SKU with stock": "স্টকসহ SKU",
+"pieces": "পিস",
+"Report name shown in the app": "অ্যাপে দেখানোর রিপোর্টের নাম",
+"Access code (employees enter this once)": "অ্যাক্সেস কোড (স্টাফ একবার দেবে)",
+"Repeat the access code": "কোডটি আবার দিন",
+"GitHub token": "GitHub টোকেন",
+"Saved on this phone": "এই ফোনে সেভ করা আছে",
+"Publish to app": "অ্যাপে পাবলিশ করুন",
+"How to create a GitHub token": "GitHub টোকেন বানানোর নিয়ম",
+"Repository access: Only select repositories, then sailor-monitor.": "Repository access: Only select repositories, তারপর sailor-monitor।",
+"Repository permissions: Contents, Read and write.": "Repository permissions: Contents, Read and write।",
+"Generate the token, copy it and paste it above.": "টোকেন তৈরি করে কপি করুন ও উপরে পেস্ট করুন।",
+"Remove saved code and token from this phone": "এই ফোন থেকে কোড ও টোকেন মুছুন",
+"Removed from this phone.": "এই ফোন থেকে মুছে ফেলা হয়েছে।",
+"Security": "নিরাপত্তা",
+"Change admin password (all phones)": "অ্যাডমিন পাসওয়ার্ড বদলান (সব ফোনে)",
+"New password (at least 10 characters)": "নতুন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)",
+"Repeat the new password": "নতুন পাসওয়ার্ড আবার দিন",
+"Change password": "পাসওয়ার্ড বদলান",
+"Clear recent sections on this phone": "এই ফোনের সাম্প্রতিক সেকশন মুছুন",
+"Recent sections cleared.": "সাম্প্রতিক সেকশন মুছে ফেলা হয়েছে।",
+"The Excel reader did not load. Reload the app.": "Excel রিডার লোড হয়নি। অ্যাপ রিলোড করুন।",
+"Reading {f} … please wait.": "{f} পড়া হচ্ছে… অপেক্ষা করুন।",
+"Missing columns: {c}": "কলাম পাওয়া যায়নি: {c}",
+"No item has stock above zero.": "কোনো পণ্যের স্টক শূন্যের বেশি নেই।",
+"The file was read. Check the numbers, then publish.": "ফাইল পড়া হয়েছে। সংখ্যা মিলিয়ে পাবলিশ করুন।",
+"Could not read the file. Save it as .xlsx and try again.": "ফাইল পড়া যায়নি। .xlsx হিসেবে সেভ করে আবার দিন।",
+"GitHub did not accept the token. It may be wrong or expired.": "GitHub টোকেনটি গ্রহণ করেনি। ভুল বা মেয়াদোত্তীর্ণ হতে পারে।",
+"This token cannot write to the repository. Check: Contents, Read and write.": "এই টোকেনের লেখার অনুমতি নেই। দেখুন: Contents, Read and write।",
+"The file changed on GitHub during the upload. Try again.": "আপলোডের সময় GitHub-এ ফাইল বদলে গেছে। আবার চেষ্টা করুন।",
+"GitHub returned an error. Try again in a minute.": "GitHub-এ সমস্যা হয়েছে। এক মিনিট পর চেষ্টা করুন।",
+"Enter a report name.": "রিপোর্টের নাম দিন।",
+"The access code needs at least 12 characters.": "অ্যাক্সেস কোড কমপক্ষে ১২ অক্ষরের হতে হবে।",
+"The two access codes are different.": "দুটি অ্যাক্সেস কোড মিলছে না।",
+"Paste your GitHub token first.": "আগে GitHub টোকেন পেস্ট করুন।",
+"Encrypting…": "লক করা হচ্ছে…",
+"This report has {a} SKU, but the report in the app has {b}. Publish anyway?": "এই রিপোর্টে {a}টি SKU, অ্যাপের রিপোর্টে {b}টি। তবুও পাবলিশ করবেন?",
+"Not published.": "পাবলিশ হয়নি।",
+"This access code is different from the one used last time. Employees will have to enter the new code. Publish anyway?": "অ্যাক্সেস কোডটি আগেরটির থেকে আলাদা। স্টাফদের নতুন কোড দিতে হবে। তবুও পাবলিশ করবেন?",
+"Uploading…": "আপলোড হচ্ছে…",
+"Published: {l} ({n} SKU). Other phones get it within about 10 minutes.": "পাবলিশ হয়েছে: {l} ({n} SKU)। অন্য ফোনগুলো প্রায় ১০ মিনিটের মধ্যে পাবে।",
+"Could not publish. Check the internet connection and try again.": "পাবলিশ করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
+"Use at least 10 characters.": "কমপক্ষে ১০ অক্ষর দিন।",
+"The two passwords are different.": "দুটি পাসওয়ার্ড মিলছে না।",
+"Password changed. Other phones use it within about 10 minutes.": "পাসওয়ার্ড বদলেছে। অন্য ফোনে প্রায় ১০ মিনিটের মধ্যে কার্যকর হবে।"
+};
+let LANG=LS.get("sdm.lang")==="bn"?"bn":"en";
+let SOUND=LS.get("sdm.sound")!==false;
+/* T("Copied {x}",{x:code}) : English text is the key; missing keys fall back to English */
+function T(k,v){let t=(LANG==="bn"&&BN[k])||k;if(v)for(const n in v)t=t.split("{"+n+"}").join(v[n]);return t}
+function translatePage(){
+  document.documentElement.lang=LANG;
+  document.querySelectorAll("[data-t9n]").forEach(e=>{if(e.dataset.k===undefined)e.dataset.k=e.textContent.trim();e.textContent=T(e.dataset.k)});
+  $("bcIn").placeholder=T("Scan or type barcode");$("codeIn").placeholder=T("Access code");$("pasteTxt").placeholder=T("One barcode per line (e.g. A149526)");
+}
 
 /* ---------- data ---------- */
 const SIZE_ORDER=["NB","3 M","6 M","M (80CM)","1Y","2Y","3Y","4Y","5Y","6Y","3-4Y","3-6Y","5-6Y","7-8Y","9-10Y","11-12Y","13-14Y","XS","S","M","L","XL","XXL"];
@@ -377,42 +627,42 @@ async function syncCentral(manual){
     try{const r=await fetch("stock.dat",{cache:"no-cache"});if(r.ok){const j=await r.json();if(j&&j.v===1&&j.data)f=j}}catch(e){}
     const saved=LS.get("sdm.central");
     if(!f){
-      if(saved){$("syncCard").hidden=false;$("updCard").hidden=true;setSync("Using the saved report "+saved.label+" (updated "+fmtT(saved.updated)+"). Could not check for a newer one."+(manual?" Check the internet connection.":""))}
+      if(saved){$("syncCard").hidden=false;setSync(T("Using the saved report {l} (updated {t}). Could not check for a newer one.",{l:saved.label,t:fmtT(saved.updated)})+(manual?" "+T("Check the internet connection."):""))}
       return;
     }
-    $("syncCard").hidden=false;$("updCard").hidden=true;lastSync=Date.now();
-    if(saved&&saved.updated===f.updated){setSync("Up to date: "+f.label+" (updated "+fmtT(f.updated)+").","ok");return}
+    $("syncCard").hidden=false;lastSync=Date.now();
+    /* GitHub can serve the previous file for a few minutes after publishing from this phone */
+    if(saved&&(saved.updated===f.updated||(LS.get("sdm.pubAt")===saved.updated&&f.updated<saved.updated))){setSync(T("Up to date: {l} (updated {t}).",{l:saved.label,t:fmtT(saved.updated)}),"ok");return}
     if(view!=="setup"){return}   // never swap data in the middle of a scan
     const code=LS.get("sdm.code");
-    if(!code){$("codeForm").hidden=false;setSync("Enter the access code to load the stock report "+f.label+".");pending=f;renderFilters();return}
+    if(!code){$("codeForm").hidden=false;setSync(T("Enter the access code to load the stock report {l}.",{l:f.label}));pending=f;renderFilters();return}
     try{
       const P=await decryptFile(f,code);
       LS.set("sdm.central",{updated:f.updated,label:f.label,P});
       buildDB(expand(P),{label:f.label});F.g=F.m=F.c="";F.seasons.clear();F.sizes.clear();renderFilters();
-      $("codeForm").hidden=true;setSync("Stock report updated: "+f.label+" (updated "+fmtT(f.updated)+").","ok");
-    }catch(e){LS.del("sdm.code");$("codeForm").hidden=false;pending=f;setSync("The access code did not work. Enter it again.","err")}
+      $("codeForm").hidden=true;setSync(T("Stock report updated: {l} (updated {t}).",{l:f.label,t:fmtT(f.updated)}),"ok");
+    }catch(e){LS.del("sdm.code");$("codeForm").hidden=false;pending=f;setSync(T("The access code did not work. Enter it again."),"err")}
   }finally{syncing=false}
 }
 let pending=null;
 $("codeForm").onsubmit=async e=>{
   e.preventDefault();const code=$("codeIn").value.trim();if(!code||!pending)return;
-  setSync("Checking the code…");
+  setSync(T("Checking the code…"));
   try{
     const P=await decryptFile(pending,code);
     LS.set("sdm.code",code);LS.set("sdm.central",{updated:pending.updated,label:pending.label,P});
     buildDB(expand(P),{label:pending.label});F.g=F.m=F.c="";F.seasons.clear();F.sizes.clear();renderFilters();
-    $("codeIn").value="";$("codeForm").hidden=true;setSync("Stock report loaded: "+pending.label+" (updated "+fmtT(pending.updated)+").","ok");
-  }catch(err){setSync("That code is not correct. Check it and try again.","err")}
+    $("codeIn").value="";$("codeForm").hidden=true;setSync(T("Stock report loaded: {l} (updated {t}).",{l:pending.label,t:fmtT(pending.updated)}),"ok");
+  }catch(err){setSync(T("That code is not correct. Check it and try again."),"err")}
 };
 $("syncBtn").onclick=()=>syncCentral(true);
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-lastSync>10*60*1000)syncCentral(false)});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-lastSync>60*1000)syncCentral(false)});
+setInterval(()=>{if(document.visibilityState==="visible"&&view==="setup")syncCentral(false)},5*60*1000);
 function loadData(){
+  LS.del("sdm.report");
   const cen=LS.get("sdm.central");
-  if(cen&&cen.P){buildDB(expand(cen.P),{label:cen.label});$("syncCard").hidden=false;$("updCard").hidden=true;setSync("Saved report "+cen.label+" (updated "+fmtT(cen.updated)+"). Checking for a newer one…");return}
-  const saved=LS.get("sdm.report");
-  if(saved&&saved.rows&&saved.rows.length){buildDB(saved.rows,saved.info);$("resetData").hidden=false}
-  else buildDB(EMBED,EMBED_INFO);
-  if(!EMBED.length)$("resetData").textContent="Remove saved report";
+  if(cen&&cen.P){buildDB(expand(cen.P),{label:cen.label});$("syncCard").hidden=false;setSync(T("Saved report {l} (updated {t}). Checking for a newer one…",{l:cen.label,t:fmtT(cen.updated)}));return}
+  buildDB(EMBED,EMBED_INFO);
 }
 
 /* ---------- filters ---------- */
@@ -427,7 +677,7 @@ const MODE_HELP={
 };
 function renderMode(){
   document.querySelectorAll("#fMode .chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===F.mode));
-  $("modeHelp").textContent=MODE_HELP[F.mode];
+  $("modeHelp").textContent=T(MODE_HELP[F.mode]);
   $("szWrap").hidden=F.mode==="style";
 }
 $("fMode").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;F.mode=b.dataset.mode;LS.set("sdm.mode",F.mode);renderFilters()};
@@ -448,21 +698,21 @@ function renderSeasons(list){
       const again=[...box.querySelectorAll("input")].find(x=>x.value===text);if(again)again.focus({preventScroll:true})};
     l.append(c,t);box.appendChild(l);
   };
-  add("All Season",!F.seasons.size,()=>F.seasons.clear());
+  add(T("All Season"),!F.seasons.size,()=>F.seasons.clear());
   for(const a of list) add(a,F.seasons.has(a),on=>{on?F.seasons.add(a):F.seasons.delete(a)});
   box.scrollTop=top;
   const sel=list.filter(a=>F.seasons.has(a));
-  $("fAsum").textContent=!sel.length?"All Season":sel.length<=2?sel.join(", "):sel.length+" seasons selected";
+  $("fAsum").textContent=!sel.length?T("All Season"):sel.length<=2?sel.join(", "):T("{n} seasons selected",{n:sel.length});
 }
 document.addEventListener("click",e=>{const d=$("fAbox");if(d.open&&e.target.isConnected&&!d.contains(e.target))d.open=false});
 function renderFilters(){
   renderMode();
   const R=DB.rows;
-  fillSel($("fG"),uniq(R,"g").sort(cmpStr),F.g,"All Gender"); F.g=$("fG").value;
+  fillSel($("fG"),uniq(R,"g").sort(cmpStr),F.g,T("All Gender")); F.g=$("fG").value;
   const R1=R.filter(r=>!F.g||r.g===F.g);
-  fillSel($("fM"),uniq(R1,"m").sort(cmpStr),F.m,"All Master Category"); F.m=$("fM").value;
+  fillSel($("fM"),uniq(R1,"m").sort(cmpStr),F.m,T("All Master Category")); F.m=$("fM").value;
   const R2=R1.filter(r=>!F.m||r.m===F.m);
-  fillSel($("fC"),uniq(R2,"c").sort(cmpStr),F.c,"All Category"); F.c=$("fC").value;
+  fillSel($("fC"),uniq(R2,"c").sort(cmpStr),F.c,T("All Category")); F.c=$("fC").value;
   const R2c=R2.filter(r=>!F.c||r.c===F.c);
   renderSeasons(uniq(R2c,"a").filter(Boolean).sort(cmpSeason));
   const R3=R2c.filter(r=>!F.seasons.size||F.seasons.has(r.a));
@@ -478,10 +728,10 @@ function renderFilters(){
   const sel=R.filter(r=>matches(r,F));
   const styles=new Set(sel.map(r=>r.st+"|"+r.co));
   const pcs=sel.reduce((a,r)=>a+r.n,0);
-  if(!R.length){const central=!$("syncCard").hidden;$("fPreview").textContent=central?"No stock report loaded yet. Use the Stock report box above.":"No stock report loaded yet. Open the instructions below and choose your stock report file.";if(!central&&$("updHelp").hidden)$("helpBtn").click();renderBar();return}
+  if(!R.length){const central=!$("syncCard").hidden;$("fPreview").textContent=T(central?"No stock report loaded yet. Use the Stock report box above.":"No stock report loaded yet. Check the internet connection, or ask the admin to publish one.");renderBar();return}
   const nStyle=new Set(sel.map(r=>r.st)).size;
-  const cnt=(n,one,many)=>"<b>"+n.toLocaleString("en-US")+"</b> "+(n===1?one:many);
-  $("fPreview").innerHTML="This section has "+cnt(nStyle,"style","styles")+", "+cnt(styles.size,"colour","colours")+(F.mode==="style"?" to check":"")+", "+cnt(sel.length,"SKU","SKU")+", system stock "+cnt(pcs,"pc","pcs");
+  const cnt=(n,one,many)=>"<b>"+n.toLocaleString("en-US")+"</b> "+T(n===1?one:many);
+  $("fPreview").innerHTML=T("This section has")+" "+cnt(nStyle,"style","styles")+", "+cnt(styles.size,"colour","colours")+(F.mode==="style"?T(" to check"):"")+", "+cnt(sel.length,"SKU","SKU")+", "+T("system stock")+" "+cnt(pcs,"pc","pcs");
   renderBar();
 }
 $("fG").onchange=e=>{F.g=e.target.value;F.m="";F.c="";F.seasons.clear();F.sizes.clear();renderFilters()};
@@ -490,18 +740,18 @@ $("fC").onchange=e=>{F.c=e.target.value;F.seasons.clear();F.sizes.clear();render
 
 function keyOf(f){return (f.mode==="style"?"S:":"")+[f.g,f.m,f.c,f.mode==="style"?"":[...f.sizes].sort(cmpSize).join(",")].join("|")+(f.seasons.size?"|"+[...f.seasons].sort(cmpSeason).join(","):"")}
 function labelOf(f){
-  const p=[f.g||"All Gender",f.m||"All Master",f.c||"All Category"];
+  const p=[f.g||T("All Gender"),f.m||T("All Master"),f.c||T("All Category")];
   if(f.seasons.size)p.push([...f.seasons].sort(cmpSeason).join(", "));
-  if(f.mode==="style")return p.join(" › ")+" · Style & Colour";
-  return p.join(" › ")+(f.sizes.size?" · Size "+[...f.sizes].sort(cmpSize).join(", "):" · All Sizes");
+  if(f.mode==="style")return p.join(" › ")+" · "+T("Style & Colour");
+  return p.join(" › ")+" · "+(f.sizes.size?T("Size")+" "+[...f.sizes].sort(cmpSize).join(", "):T("All Sizes"));
 }
 
 /* ---------- recent sections ---------- */
 function sections(){return LS.get("sdm.sections")||{}}
 function ago(t){
   const m=Math.floor((Date.now()-t)/60000);
-  if(m<1) return "just now"; if(m<60) return m+" min ago";
-  const h=Math.floor(m/60); return h+" h "+(m%60)+" min ago";
+  if(m<1) return T("just now"); if(m<60) return T("{m} min ago",{m});
+  const h=Math.floor(m/60); return T("{h} h {m} min ago",{h,m:m%60});
 }
 function renderRecent(){
   const S=sections(),keys=Object.keys(S).sort((a,b)=>S[a].last.t-S[b].last.t);
@@ -511,10 +761,10 @@ function renderRecent(){
     const s=S[k],mins=(Date.now()-s.last.t)/60000;
     const b=document.createElement("button");b.className="rec";b.type="button";
     const cls=mins>=60?"due":mins>=45?"soon":"ok";
-    const txt=mins>=60?"Scan due":mins>=45?"Due soon":"On track";
+    const txt=T(mins>=60?"Scan due":mins>=45?"Due soon":"On track");
     b.innerHTML='<span class="l"><span class="t"></span><span class="muted small" style="display:block"></span></span><span class="badge '+cls+'">'+txt+'</span>';
-    b.querySelector(".t").textContent=s.label;
-    b.querySelector(".muted").textContent="Last scan "+ago(s.last.t)+" · "+s.last.missing.length+" needed refill";
+    b.querySelector(".t").textContent=labelOf({...s.f,sizes:new Set(s.f.sizes),seasons:new Set(s.f.seasons||(s.f.a?[s.f.a]:[]))});
+    b.querySelector(".muted").textContent=T("Last scan {a} · {n} needed refill",{a:ago(s.last.t),n:s.last.missing.length});
     b.onclick=()=>{F.g=s.f.g;F.m=s.f.m;F.c=s.f.c;F.seasons=new Set(s.f.seasons||(s.f.a?[s.f.a]:[]));F.sizes=new Set(s.f.sizes);F.mode=s.f.mode==="style"?"style":"size";renderFilters();startScan();window.scrollTo(0,0)};
     box.appendChild(b);
   }
@@ -525,15 +775,15 @@ setInterval(()=>{if(!$("vSetup").hidden)renderRecent()},30000);
 let SS=null,view="setup",tab="refill",camera=null,cameraOn=false;
 function startScan(){
   const exp=DB.rows.filter(r=>matches(r,F));
-  if(!exp.length){toast("No items match this selection");return}
+  if(!exp.length){toast(T("No items match this selection"));return}
   SS={mode:F.mode,f:{g:F.g,m:F.m,c:F.c,seasons:[...F.seasons],sizes:[...F.sizes],mode:F.mode},key:keyOf(F),label:labelOf(F),
       expected:exp,expSet:new Set(exp.map(r=>r.b)),scans:new Map(),outside:new Map(),log:[],done:new Set(),started:Date.now(),prev:(sections()[keyOf(F)]||{}).last||null};
-  show("scan");updateScan();$("last").className="last idle";$("last").textContent="Scanned items appear here.";
+  show("scan");updateScan();$("last").className="last idle";$("last").textContent=T("Scanned items appear here.");
   setTimeout(()=>$("bcIn").focus(),50);
 }
 function show(v){
   view=v;
-  $("vSetup").hidden=v!=="setup";$("vScan").hidden=v!=="scan";$("vResult").hidden=v!=="result";
+  $("vSetup").hidden=v!=="setup";$("vScan").hidden=v!=="scan";$("vResult").hidden=v!=="result";$("vSettings").hidden=v!=="settings";$("gearBtn").hidden=v==="scan"||v==="result";
   if(v!=="scan")stopCamera();
   if(v==="setup")renderRecent();
   renderBar();window.scrollTo(0,0);
@@ -543,13 +793,15 @@ function renderBar(){
   const mk=(t,cls,fn)=>{const e=document.createElement("button");e.className="btn "+(cls||"");e.textContent=t;e.onclick=fn;b.appendChild(e);return e};
   if(view==="setup"){
     const n=DB?DB.rows.filter(r=>matches(r,F)).length:0;
-    const e=mk("Start scanning",""+(n?"":" "),startScan);e.disabled=!n;
+    const e=mk(T("Start scanning"),"",startScan);e.disabled=!n;
+  }else if(view==="settings"){
+    mk(T("← Back"),"plain",closeSettings);
   }else if(view==="scan"){
-    mk("← Sections","plain",()=>{if(SS&&SS.scans.size&&!confirmLeave){confirmLeave=true;toast("Press again to discard this scan");setTimeout(()=>confirmLeave=false,3000);return}confirmLeave=false;show("setup")});
-    mk("Finish · Results","",finish);
+    mk(T("← Sections"),"plain",()=>{if(SS&&SS.scans.size&&!confirmLeave){confirmLeave=true;toast(T("Press again to discard this scan"));setTimeout(()=>confirmLeave=false,3000);return}confirmLeave=false;show("setup")});
+    mk(T("Finish · Results"),"",finish);
   }else{
-    mk("Scan more","plain",()=>{show("scan");$("bcIn").focus()});
-    mk("New section","",()=>show("setup"));
+    mk(T("Scan more"),"plain",()=>{show("scan");$("bcIn").focus()});
+    mk(T("New section"),"",()=>show("setup"));
   }
 }
 let confirmLeave=false;
@@ -566,12 +818,12 @@ function updateScan(){
   const pct=tot?Math.round(have*100/tot):0;
   $("ring").style.setProperty("--p",pct);$("ringTxt").textContent=pct+"%";
   $("scanTitle").textContent=SS.label;
-  $("scanCount").textContent="Found on display "+have+" / "+tot+(SS.mode==="style"?" style-colours":" SKU")+" · Total scanned "+[...SS.scans.values(),...[...SS.outside.values()].map(o=>o.count)].reduce((a,b)=>a+b,0)+" pcs";
+  $("scanCount").textContent=T("Found on display {h} / {t} {u} · Total scanned {n} pcs",{h:have,t:tot,u:T(SS.mode==="style"?"style-colours":"SKU"),n:[...SS.scans.values(),...[...SS.outside.values()].map(o=>o.count)].reduce((a,b)=>a+b,0)});
   const L=$("log");L.innerHTML="";
   for(const x of SS.log.slice(-30).reverse()){
     const d=document.createElement("div");d.className="logi";
     const a=document.createElement("span");a.textContent=x.t;
-    const c=document.createElement("span");c.className="muted";c.textContent=x.kind==="in"?"✓":x.kind==="out"?"Outside section":"Unknown";
+    const c=document.createElement("span");c.className="muted";c.textContent=x.kind==="in"?"✓":T(x.kind==="out"?"Outside section":"Unknown");
     d.append(a,c);L.appendChild(d);
   }
 }
@@ -579,6 +831,7 @@ let audioCtx=null;
 function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==="suspended")audioCtx.resume()}catch(e){}}
 ["click","touchend"].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true}));
 function beep(ok){
+  if(!SOUND)return;
   try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
     const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=ok?880:260;o.connect(g);g.connect(audioCtx.destination);
     g.gain.value=.12;o.start();o.stop(audioCtx.currentTime+(ok?.09:.25))}catch(e){}
@@ -592,15 +845,15 @@ function addScan(raw,fromCam){
   if(SS.expSet.has(code)){
     SS.scans.set(code,(SS.scans.get(code)||0)+1);
     SS.log.push({b:code,kind:"in",t:code+" · "+row.st+" "+row.co+" · "+row.s});
-    L.className="last ok";L.textContent="✓ "+row.st+" · "+row.co+" · Size "+row.s+(SS.scans.get(code)>1?" (this barcode: "+SS.scans.get(code)+" pcs)":"")+(SS.mode==="style"?" — style-colour counted":"");beep(true);
+    L.className="last ok";L.textContent="✓ "+row.st+" · "+row.co+" · "+T("Size")+" "+row.s+(SS.scans.get(code)>1?" "+T("(this barcode: {n} pcs)",{n:SS.scans.get(code)}):"")+(SS.mode==="style"?" — "+T("style-colour counted"):"");beep(true);
   }else if(row){
     const o=SS.outside.get(code)||{count:0,row};o.count++;SS.outside.set(code,o);
     SS.log.push({b:code,kind:"out",t:code+" · "+row.st+" "+row.co+" · "+row.s});
-    L.className="last out";L.textContent="⚠ Not in this section: "+row.m+" · "+row.st+" · "+row.co+" · Size "+row.s;beep(false);
+    L.className="last out";L.textContent="⚠ "+T("Not in this section")+": "+row.m+" · "+row.st+" · "+row.co+" · "+T("Size")+" "+row.s;beep(false);
   }else{
     const o=SS.outside.get(code)||{count:0,row:null};o.count++;SS.outside.set(code,o);
     SS.log.push({b:code,kind:"bad",t:code});
-    L.className="last bad";L.textContent="✗ Not in stock report: "+code;beep(false);
+    L.className="last bad";L.textContent="✗ "+T("Not in stock report")+": "+code;beep(false);
   }
   updateScan();
 }
@@ -610,43 +863,43 @@ $("undoBtn").onclick=()=>{
   const x=SS.log.pop();
   if(x.kind==="in"){const n=SS.scans.get(x.b)-1;n>0?SS.scans.set(x.b,n):SS.scans.delete(x.b)}
   else{const o=SS.outside.get(x.b);if(o){o.count--;if(o.count<=0)SS.outside.delete(x.b)}}
-  $("last").className="last idle";$("last").textContent="Last scan undone: "+x.b;updateScan();
+  $("last").className="last idle";$("last").textContent=T("Last scan undone: {b}",{b:x.b});updateScan();
 };
 $("pasteBtn").onclick=()=>{$("pasteBox").hidden=!$("pasteBox").hidden};
 $("pasteGo").onclick=()=>{
   const lines=$("pasteTxt").value.split(/[\s,;]+/).filter(Boolean);
   lines.forEach(l=>addScan(l));$("pasteTxt").value="";$("pasteBox").hidden=true;
-  toast(lines.length+" barcodes added");
+  toast(T("{n} barcodes added",{n:lines.length}));
 };
 
 /* camera + photo */
 const FORMATS=()=>{const f=window.Html5QrcodeSupportedFormats;return f?[f.CODE_128,f.CODE_39,f.EAN_13,f.EAN_8,f.UPC_A,f.UPC_E,f.ITF,f.CODABAR,f.QR_CODE]:undefined};
 async function startCamera(){
-  if(!window.Html5Qrcode){toast("Scanner library failed to load");return}
+  if(!window.Html5Qrcode){toast(T("Scanner library failed to load"));return}
   $("reader").hidden=false;
   try{
     camera=new Html5Qrcode("reader",{formatsToSupport:FORMATS(),useBarCodeDetectorIfSupported:true,verbose:false});
     await camera.start({facingMode:"environment"},{fps:12,qrbox:(w,h)=>({width:Math.min(w-20,320),height:Math.min(h-20,140)})},t=>addScan(t,true),()=>{});
-    cameraOn=true;$("camBtn").textContent="⏹ Stop camera";
+    cameraOn=true;$("camBtn").textContent=T("⏹ Stop camera");
   }catch(err){
     camera=null;cameraOn=false;$("reader").hidden=true;
     const L=$("last");L.className="last bad";
-    L.textContent="The camera could not start here. Scan from a photo, or use a barcode scanner or type the code. (For live camera, open the app from an https link and allow camera access.)";
+    L.textContent=T("The camera could not start. Allow camera access, or scan from a photo or type the code.");
   }
 }
 async function stopCamera(){
   if(camera&&cameraOn){try{await camera.stop()}catch(e){}try{camera.clear()}catch(e){}}
-  camera=null;cameraOn=false;$("reader").hidden=true;$("camBtn").textContent="📷 Start camera";
+  camera=null;cameraOn=false;$("reader").hidden=true;$("camBtn").textContent=T("📷 Start camera");
 }
 $("camBtn").onclick=()=>cameraOn?stopCamera():startCamera();
 $("photoIn").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
-  if(!window.Html5Qrcode){toast("Scanner library failed to load");return}
+  if(!window.Html5Qrcode){toast(T("Scanner library failed to load"));return}
   const hold=document.createElement("div");hold.id="tmpReader";hold.hidden=true;document.body.appendChild(hold);
   try{
     const q=new Html5Qrcode("tmpReader",{formatsToSupport:FORMATS(),useBarCodeDetectorIfSupported:true,verbose:false});
     const t=await q.scanFile(f,false);addScan(t);try{q.clear()}catch(_){}
-  }catch(err){const L=$("last");L.className="last bad";L.textContent="Could not read a barcode in the photo. Take a close, sharp photo of one barcode."}
+  }catch(err){const L=$("last");L.className="last bad";L.textContent=T("Could not read a barcode in the photo. Take a close, sharp photo of one barcode.")}
   hold.remove();
 };
 
@@ -689,12 +942,12 @@ function finish(){
 function renderResult(){
   const {present,missing}=RES;
   $("resTitle").textContent=SS.label;
-  $("resTime").textContent="Scanned: "+new Date(SS.finished).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+" · Next scan around "+new Date(SS.finished+3600e3).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+  $("resTime").textContent=T("Scanned")+": "+new Date(SS.finished).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+" · "+T("Next scan around")+" "+new Date(SS.finished+3600e3).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
   $("tOk").textContent=present.length;$("tMiss").textContent=missing.length;$("tOut").textContent=SS.outside.size;
   const nn=missing.filter(m=>m.isNew).length,ns=missing.filter(m=>m.still).length;
   const note=$("resNote");
-  const unit=SS.mode==="style"?"style-colours":"items";
-  if(SS.prev){note.hidden=false;note.textContent="Since the last scan, "+nn+" more "+unit+" left the display (sold); "+ns+" "+unit+" from the previous refill list are still not back on display."}
+  const unit=T(SS.mode==="style"?"style-colours":"items");
+  if(SS.prev){note.hidden=false;note.textContent=T("Since the last scan, {nn} more {u} left the display (sold); {ns} {u} from the previous refill list are still not back on display.",{nn,ns,u:unit})}
   else note.hidden=true;
   document.querySelectorAll("#tabs .tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.t===tab));
   $("refillTools").hidden=tab!=="refill";
@@ -705,15 +958,15 @@ function renderResult(){
 }
 const CP_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
 async function copyText(t,msg){
-  try{await navigator.clipboard.writeText(t);toast(msg||"Copied");return true}
-  catch(e){const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();toast(ok?(msg||"Copied"):"Could not copy");return ok}
+  try{await navigator.clipboard.writeText(t);toast(msg||T("Copied"));return true}
+  catch(e){const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();toast(ok?(msg||T("Copied")):T("Could not copy"));return ok}
 }
 function copyBtn(text,label,msg){
   const b=document.createElement("button");b.type="button";b.className="cp";b.innerHTML=CP_ICON;b.title=label;b.setAttribute("aria-label",label);
-  b.onclick=async e=>{e.preventDefault();e.stopPropagation();if(await copyText(text,msg||("Copied "+text))){b.classList.add("ok");setTimeout(()=>b.classList.remove("ok"),1200)}};
+  b.onclick=async e=>{e.preventDefault();e.stopPropagation();if(await copyText(text,msg||T("Copied {x}",{x:text}))){b.classList.add("ok");setTimeout(()=>b.classList.remove("ok"),1200)}};
   return b;
 }
-function styleLine(st){const d=document.createElement("div");d.className="stl";const s=document.createElement("span");s.className="stc";s.textContent=st;d.append(s,copyBtn(st,"Copy style number","Copied style "+st));return d}
+function styleLine(st){const d=document.createElement("div");d.className="stl";const s=document.createElement("span");s.className="stc";s.textContent=st;d.append(s,copyBtn(st,T("Copy style number"),T("Copied style {x}",{x:st})));return d}
 function tickSync(hd,cbs,mode){const all=cbs.every(c=>c.checked),any=cbs.some(c=>c.checked);hd.checked=mode==="style"?any:all;hd.indeterminate=mode!=="style"&&any&&!all}
 /* rows: [{cb,b,el}] — header tick selects all rows; rows ticked one by one update the header */
 function wireTicks(hd,rows,mode,onChange){
@@ -729,11 +982,11 @@ function sizeRows(items,seen,tick){
   const box=document.createElement("div");box.className="sbs";box._rows=[];
   for(const x of items){
     const row=document.createElement("label");row.className="sb"+(seen?" seen":"");
-    let cb=null;if(tick){cb=mkCb("Refilled");row.appendChild(cb)}
+    let cb=null;if(tick){cb=mkCb(T("Refilled"));row.appendChild(cb)}
     const z=document.createElement("span");z.className="sz";z.textContent=x.s;
     const c=document.createElement("span");c.className="code";c.textContent=x.b;
-    const q=document.createElement("span");q.className="qty";q.textContent=seen?("×"+x.c):(x.n+" pcs");
-    row.append(z,c,q,copyBtn(x.b,"Copy barcode","Copied barcode "+x.b));
+    const q=document.createElement("span");q.className="qty";q.textContent=seen?("×"+x.c):(x.n+" "+T("pcs"));
+    row.append(z,c,q,copyBtn(x.b,T("Copy barcode"),T("Copied barcode {x}",{x:x.b})));
     box.appendChild(row);
     if(cb)box._rows.push({cb,b:x.b,el:row});
   }
@@ -741,20 +994,20 @@ function sizeRows(items,seen,tick){
 }
 function flagEl(r,isRefill){
   if(!isRefill||(!r.isNew&&!r.still))return null;
-  const f=document.createElement("span");f.className="flag "+(r.isNew?"new":"old");f.textContent=r.isNew?"New":"Still pending";return f;
+  const f=document.createElement("span");f.className="flag "+(r.isNew?"new":"old");f.textContent=T(r.isNew?"New":"Still pending");return f;
 }
 function renderStyleGroups(box,list,isRefill){
-  if(!list.length){box.innerHTML='<div class="empty">'+(isRefill?"All style-colours are on display. No refill needed.":"Nothing scanned yet.")+'</div>';return}
+  if(!list.length){box.innerHTML='<div class="empty">'+T(isRefill?"All style-colours are on display. No refill needed.":"Nothing scanned yet.")+'</div>';return}
   const g=document.createElement("div");g.className="grp";
   for(const r of list){
     const it=document.createElement("div");it.className="it sty";
-    let hd=null;if(isRefill){hd=mkCb("Style refilled");it.appendChild(hd)}
+    let hd=null;if(isRefill){hd=mkCb(T("Style refilled"));it.appendChild(hd)}
     const mid=document.createElement("span");mid.className="mid";
     mid.appendChild(styleLine(r.st));
     const nm=document.createElement("b");nm.className="nm";nm.textContent=r.co;mid.appendChild(nm);
     const fl=flagEl(r,isRefill);if(fl)mid.appendChild(fl);
-    const l1=document.createElement("div");l1.className="muted small";l1.textContent="MRP "+r.p+" · System stock "+r.n+" pcs";mid.appendChild(l1);
-    const l2=document.createElement("div");l2.className="small";l2.textContent=isRefill?"Display any one size:":"On display:";mid.appendChild(l2);
+    const l1=document.createElement("div");l1.className="muted small";l1.textContent="MRP "+r.p+" · "+T("System stock {n} pcs",{n:r.n});mid.appendChild(l1);
+    const l2=document.createElement("div");l2.className="small";l2.textContent=T(isRefill?"Display any one size:":"On display:");mid.appendChild(l2);
     const rows=sizeRows(isRefill?r.rows:r.seen,!isRefill,isRefill);mid.appendChild(rows);
     it.appendChild(mid);
     if(isRefill)wireTicks(hd,rows._rows,"style",()=>it.classList.toggle("done",hd.checked));
@@ -764,13 +1017,13 @@ function renderStyleGroups(box,list,isRefill){
 }
 function renderGroups(box,list,isRefill){
   if(SS.mode==="style")return renderStyleGroups(box,list,isRefill);
-  if(!list.length){box.innerHTML='<div class="empty">'+(isRefill?"All items are on display. No refill needed.":"Nothing scanned yet.")+'</div>';return}
+  if(!list.length){box.innerHTML='<div class="empty">'+T(isRefill?"All items are on display. No refill needed.":"Nothing scanned yet.")+'</div>';return}
   const groups=new Map();
   for(const r of list){const k=r.st+"|"+r.co;(groups.get(k)||groups.set(k,[]).get(k)).push(r)}
   for(const [k,items] of groups){
     const g=document.createElement("div");g.className="grp";
     const h=document.createElement("div");h.className="gh";
-    let hd=null;if(isRefill){hd=mkCb("All sizes of this style refilled");h.appendChild(hd)}
+    let hd=null;if(isRefill){hd=mkCb(T("All sizes of this style refilled"));h.appendChild(hd)}
     const gm=document.createElement("div");gm.className="gm";
     gm.appendChild(styleLine(items[0].st));
     const co=document.createElement("span");co.className="co";co.textContent=items[0].co+" · MRP "+items[0].p;gm.appendChild(co);
@@ -778,16 +1031,16 @@ function renderGroups(box,list,isRefill){
     const rows=[];
     for(const r of items){
       const it=document.createElement("label");it.className="it";
-      let cb=null;if(isRefill){cb=mkCb("Refilled");it.appendChild(cb)}
+      let cb=null;if(isRefill){cb=mkCb(T("Refilled"));it.appendChild(cb)}
       const sz=document.createElement("span");sz.className="sz";sz.textContent=r.s;
       const mid=document.createElement("span");mid.className="mid";
       const code=document.createElement("span");code.className="code";code.textContent=r.b;mid.appendChild(code);
       const fl=flagEl(r,isRefill);if(fl)mid.appendChild(fl);
       const sc=SS.scans.get(r.b)||0;
       const m=document.createElement("div");m.className="muted small";
-      m.textContent=isRefill?"System stock "+r.n+" pcs → est. in store "+r.n:"Scanned "+sc+" pcs · System stock "+r.n+(r.n>sc?" · est. in store "+(r.n-sc):"");
+      m.textContent=isRefill?T("System stock {n} pcs → est. in store {n}",{n:r.n}):T("Scanned {s} pcs · System stock {n}",{s:sc,n:r.n})+(r.n>sc?" · "+T("est. in store {n}",{n:r.n-sc}):"");
       mid.appendChild(m);
-      it.append(sz,mid,copyBtn(r.b,"Copy barcode","Copied barcode "+r.b));
+      it.append(sz,mid,copyBtn(r.b,T("Copy barcode"),T("Copied barcode {x}",{x:r.b})));
       g.appendChild(it);
       if(cb)rows.push({cb,b:r.b,el:it});
     }
@@ -796,13 +1049,13 @@ function renderGroups(box,list,isRefill){
   }
 }
 function renderOutside(box){
-  if(!SS.outside.size){box.innerHTML='<div class="empty">No items from outside this section were scanned.</div>';return}
+  if(!SS.outside.size){box.innerHTML='<div class="empty">'+T("No items from outside this section were scanned.")+'</div>';return}
   const g=document.createElement("div");g.className="grp";
   for(const [b,o] of SS.outside){
     const it=document.createElement("div");it.className="it";
     it.innerHTML='<span class="mid"><span class="code"></span><div class="small"></div></span>';
     it.querySelector(".code").textContent=b;
-    it.querySelector(".small").textContent=(o.row?o.row.m+" · "+o.row.st+" · "+o.row.co+" · Size "+o.row.s:"Not in stock report")+" · "+o.count+" pcs";
+    it.querySelector(".small").textContent=(o.row?o.row.m+" · "+o.row.st+" · "+o.row.co+" · "+T("Size")+" "+o.row.s:T("Not in stock report"))+" · "+o.count+" "+T("pcs");
     g.appendChild(it);
   }
   box.appendChild(g);
@@ -822,8 +1075,8 @@ function refillText(){
   lines.push("","Total "+RES.missing.length+" items");
   return lines.join("\n");
 }
-$("copyBtn").onclick=()=>copyText(refillText(),"List copied");
-$("copyStyBtn").onclick=()=>{const u=[...new Set(RES.missing.map(r=>r.st))];copyText(u.join("\n"),u.length+" style numbers copied")};
+$("copyBtn").onclick=()=>copyText(refillText(),T("List copied"));
+$("copyStyBtn").onclick=()=>{const u=[...new Set(RES.missing.map(r=>r.st))];copyText(u.join("\n"),T("{n} style numbers copied",{n:u.length}))};
 $("csvBtn").onclick=async()=>{
   const esc=v=>'"'+String(v).replace(/"/g,'""')+'"';
   let rows;
@@ -840,15 +1093,10 @@ $("csvBtn").onclick=async()=>{
     const d=window.claude&&window.claude.use?await window.claude.use("downloads"):null;
     if(d){await d.save({filename:name,data:csv});return}
   }catch(e){if(e&&e.code==="declined")return}
-  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){toast("Could not save the file. Use Copy list instead.")}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){toast(T("Could not save the file. Use Copy list instead."))}
 };
 
-/* ---------- upload new report ---------- */
-$("helpBtn").onclick=()=>{
-  const h=$("updHelp"),b=$("helpBtn"),open=h.hidden;
-  h.hidden=!open;b.setAttribute("aria-expanded",open);
-  b.innerHTML=(open?"Hide instructions":"How to update")+' <span aria-hidden="true">'+(open?"▴":"▾")+"</span>";
-};
+/* ---------- reading the Excel report ---------- */
 const ALIAS={
   barcode:["BARCODE","BAR CODE","BARCODE NO","BARCODE NUMBER","EAN"],
   gender:["GENDER"],
@@ -873,53 +1121,166 @@ function readFileBuffer(f){
     const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error||new Error("read failed"));r.readAsArrayBuffer(f);
   });
 }
-const setMsg=(txt,cls)=>{const m=$("upMsg");m.textContent=txt;m.className="small upmsg"+(cls?" "+cls:"")};
-$("upFile").onchange=async e=>{
+
+/* ---------- settings (admin) ---------- */
+const REPO_API="https://api.github.com/repos/mirpur2sailor-max/sailor-monitor/contents/";
+const ADMIN_DEFAULT={"salt": "A0ojSsGG7cUvrWLXWUP55w==", "iter": 200000, "hash": "THuJyLIHQdkSF+XnkRd5mH97XNa6OkzQdqE3bMaO/G8="};
+const toB64=u=>{let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const bits=async(pw,salt,iter)=>new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:iter,hash:"SHA-256"},await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]),256));
+const say=(id,text,cls)=>{const m=$(id);m.textContent=text;m.className="small upmsg"+(cls?" "+cls:"")};
+
+/* admin.json in the repository overrides the built-in password on every phone */
+async function adminRecord(){
+  try{const r=await fetch("admin.json",{cache:"no-cache"});
+    if(r.ok){const j=await r.json();if(j&&j.hash){LS.set("sdm.admin",j);return j}}
+    else if(r.status===404){LS.del("sdm.admin")}
+  }catch(e){}
+  return LS.get("sdm.admin")||ADMIN_DEFAULT;
+}
+let back="setup";
+$("gearBtn").onclick=()=>{
+  if(view==="settings"){closeSettings();return}
+  $("lockCard").hidden=false;$("setBody").hidden=true;$("admIn").value="";say("lockMsg","");
+  show("settings");$("admIn").focus();
+};
+function closeSettings(){$("setBody").hidden=true;$("admIn").value="";resetPublish();show(back)}
+$("lockForm").onsubmit=async e=>{
+  e.preventDefault();const pw=$("admIn").value.trim();if(!pw)return;
+  if(!window.crypto||!crypto.subtle){say("lockMsg",T("Open the app from its https link."),"err");return}
+  say("lockMsg",T("Checking…"));
+  const a=await adminRecord();
+  if(toB64(await bits(pw,b64(a.salt),a.iter))!==a.hash){await new Promise(r=>setTimeout(r,800));say("lockMsg",T("Wrong password."),"err");return}
+  $("admIn").value="";say("lockMsg","");$("lockCard").hidden=true;$("setBody").hidden=false;renderSettings();
+};
+function renderSettings(){
+  const theme=LS.get("sdm.theme")||"auto";
+  document.querySelectorAll("#setLang .chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===LANG));
+  document.querySelectorAll("#setTheme .chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===theme));
+  $("setSound").checked=SOUND;
+  $("pToken").placeholder=LS.get("pub.token")?T("Saved on this phone"):"github_pat_…";
+}
+$("setLang").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;LANG=b.dataset.v;LS.set("sdm.lang",LANG);translatePage();$("syncMsg").textContent="";renderFilters();renderSettings();syncCentral(false)};
+$("setTheme").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;const v=b.dataset.v;
+  if(v==="auto"){LS.del("sdm.theme");document.documentElement.removeAttribute("data-theme")}else{LS.set("sdm.theme",v);document.documentElement.setAttribute("data-theme",v)}renderSettings()};
+$("setSound").onchange=e=>{SOUND=e.target.checked;LS.set("sdm.sound",SOUND)};
+$("forgetBtn").onclick=()=>{LS.del("pub.code");LS.del("pub.token");["pub.code","pub.token"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});$("pToken").value=$("pCode").value=$("pCode2").value="";$("pCode2Wrap").hidden=false;renderSettings();toast(T("Removed from this phone."))};
+$("clearRecent").onclick=()=>{LS.del("sdm.sections");renderRecent();toast(T("Recent sections cleared."))};
+
+/* publisher.html stores these two as plain strings, so keep the same format */
+const raw={get(k){try{return localStorage.getItem(k)||""}catch(e){return""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let PUB=null;
+function resetPublish(){PUB=null;$("pubForm").hidden=true;$("pubBtn").disabled=true;$("pToken").value="";say("fileMsg","");say("pubMsg","")}
+$("pubFile").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
-  if(!window.XLSX){setMsg("Could not start: the Excel reader failed to load. Check the internet connection and reload the page.","err");return}
-  setMsg("Reading "+f.name+" … please wait 10 to 30 seconds.");
+  resetPublish();
+  if(!window.XLSX){say("fileMsg",T("The Excel reader did not load. Reload the app."),"err");return}
+  say("fileMsg",T("Reading {f} … please wait.",{f:f.name}));
   await new Promise(r=>setTimeout(r,60));
   try{
-    const buf=await readFileBuffer(f);
-    const wb=XLSX.read(new Uint8Array(buf),{type:"array",cellFormula:false,cellHTML:false,cellStyles:false});
-    let best=null,seen=[];
+    const wb=XLSX.read(new Uint8Array(await readFileBuffer(f)),{type:"array",cellFormula:false,cellHTML:false,cellStyles:false});
+    let best=null;
     for(const name of wb.SheetNames){
       const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",blankrows:false,raw:true});
       for(let i=0;i<Math.min(rows.length,40);i++){
-        const idx=mapHeader(rows[i]);const found=NEEDED.filter(k=>idx[k]!==undefined);
-        if(found.length>(best?best.found.length:-1)) best={name,rows,hr:i,idx,found};
-        if(i===0) seen=seen.length?seen:rows[i].map(normH).filter(Boolean).slice(0,12);
+        const idx=mapHeader(rows[i]),found=NEEDED.filter(k=>idx[k]!==undefined);
+        if(!best||found.length>best.found.length)best={rows,hr:i,idx,found};
       }
     }
-    if(!best||!best.found.includes("barcode")||!best.found.includes("balance")){
-      setMsg("This file does not look like a stock report: BARCODE and BALANCE columns were not found. Columns seen: "+(seen.join(", ")||"none")+". Check that the file is the right one and that the heading row is within the first 40 rows.","err");return}
-    const miss=NEEDED.filter(k=>!best.found.includes(k));
-    if(miss.length){
-      const label={barcode:"BARCODE",gender:"GENDER",master:"MASTER CATEGORY",category:"CATEGORY",style:"STYLE CODE",colour:"COLOUR",size:"SIZE",balance:"BALANCE",mrp:"MRP"};
-      setMsg("Missing columns: "+miss.map(k=>label[k]).join(", ")+". Add them to the Excel file and upload again.","err");return}
-    const g=(r,k)=>{const v=r[best.idx[k]];return v==null?"":v};
-    const arr=[];let skipped=0;
+    const miss=NEEDED.filter(k=>!best||!best.found.includes(k));
+    if(miss.length){say("fileMsg",T("Missing columns: {c}",{c:miss.map(k=>ALIAS[k][0]).join(", ")}),"err");return}
+    const lists=[[],[],[],[],[],[],[]],maps=lists.map(()=>new Map());
+    const ix=(n,v)=>{let i=maps[n].get(v);if(i===undefined){i=lists[n].length;lists[n].push(v);maps[n].set(v,i)}return i};
+    const g=(r,k)=>{const v=r[best.idx[k]];return v==null?"":String(v).trim()};
+    const num=v=>Number(v.replace(/,/g,""));
+    const R=[],styles=new Set(),cols=new Set();let pcs=0;
     for(let i=best.hr+1;i<best.rows.length;i++){
-      const r=best.rows[i];const bc=String(g(r,"barcode")).trim();
-      const bal=Number(String(g(r,"balance")).replace(/,/g,""));
-      if(!bc||!(bal>0)){if(bc)skipped++;continue}
-      arr.push([bc,String(g(r,"style")).trim(),String(g(r,"colour")).trim()||"N/A",String(g(r,"gender")).trim()||"OTHERS",
-        String(g(r,"master")).trim()||"OTHERS",String(g(r,"category")).trim()||"OTHERS",String(g(r,"size")).trim(),bal,Number(String(g(r,"mrp")).replace(/,/g,""))||0,String(g(r,"season")).trim()]);
+      const r=best.rows[i],bc=g(r,"barcode"),bal=num(g(r,"balance"));
+      if(!bc||!(bal>0))continue;
+      const st=g(r,"style"),co=g(r,"colour")||"N/A";styles.add(st);cols.add(st+"|"+co);pcs+=bal;
+      R.push([bc,ix(0,st),ix(1,co),ix(2,g(r,"gender")||"OTHERS"),ix(3,g(r,"master")||"OTHERS"),ix(4,g(r,"category")||"OTHERS"),ix(5,g(r,"size")||"N/A"),bal,num(g(r,"mrp"))||0,ix(6,g(r,"season"))]);
     }
-    if(!arr.length){setMsg("The file was read but no item has stock above zero. Nothing was changed.","err");return}
-    const info={label:f.name.replace(/\.[^.]+$/,"")};
-    buildDB(arr,info);
-    const ok=LS.set("sdm.report",{rows:arr,info});
-    $("resetData").hidden=false;
-    F.g=F.m=F.c="";F.seasons.clear();F.sizes.clear();renderFilters();
-    setMsg("Stock report updated: "+arr.length.toLocaleString("en-US")+" SKU with stock from sheet \""+best.name+"\" ("+skipped.toLocaleString("en-US")+" zero or negative stock rows ignored)."+(ok?"":" Saved for this session only; the phone's storage is full or blocked, so upload again after reopening."),"ok");
-  }catch(err){setMsg("Could not read the file ("+(err&&err.message?err.message:"unknown error")+"). Open it in Excel, save a copy as .xlsx, and try again.","err")}
+    if(!R.length){say("fileMsg",T("No item has stock above zero."),"err");return}
+    const [s,c,gn,m,k,z,a]=lists;PUB={s,c,g:gn,m,k,z,a,r:R};
+    const n=v=>v.toLocaleString("en-US");
+    $("sSku").textContent=n(R.length);$("sPcs").textContent=n(pcs);$("sStyles").textContent=n(styles.size);$("sCols").textContent=n(cols.size);
+    const d=f.name.match(/(\d{1,2}[.\-_]\d{1,2}[.\-_]\d{2,4})/),now=new Date();
+    $("pLabel").value=d?d[1].replace(/[-_]/g,"."):String(now.getDate()).padStart(2,"0")+"."+String(now.getMonth()+1).padStart(2,"0")+"."+now.getFullYear();
+    const code=raw.get("pub.code");$("pCode").value=$("pCode2").value=code;$("pCode2Wrap").hidden=!!code;
+    $("pubForm").hidden=false;$("pubBtn").disabled=false;say("fileMsg",T("The file was read. Check the numbers, then publish."),"ok");
+  }catch(err){say("fileMsg",T("Could not read the file. Save it as .xlsx and try again."),"err")}
 };
-$("resetData").onclick=()=>{LS.del("sdm.report");$("resetData").hidden=true;buildDB(EMBED,EMBED_INFO);F.g=F.m=F.c="";F.seasons.clear();F.sizes.clear();renderFilters();setMsg(EMBED.length?"Original report restored.":"Saved report removed. Upload a stock report to continue.","ok")};
+$("pCode").addEventListener("input",()=>{$("pCode2Wrap").hidden=false});
+
+const ghError=st=>T(st===401?"GitHub did not accept the token. It may be wrong or expired."
+  :st===403||st===404?"This token cannot write to the repository. Check: Contents, Read and write."
+  :st===409||st===422?"The file changed on GitHub during the upload. Try again."
+  :"GitHub returned an error. Try again in a minute.");
+/* create or replace one file in the repository; returns "" or an error message */
+async function putFile(token,name,text,message){
+  const headers={Authorization:"Bearer "+token,Accept:"application/vnd.github.object+json"};
+  const cur=await fetch(REPO_API+name,{headers,cache:"no-store"});
+  if(!cur.ok&&cur.status!==404)return ghError(cur.status);
+  const sha=cur.ok?(await cur.json()).sha:undefined;
+  const res=await fetch(REPO_API+name,{method:"PUT",headers,body:JSON.stringify({message,content:toB64(new TextEncoder().encode(text)),sha})});
+  return res.ok?"":ghError(res.status);
+}
+const tokenNow=()=>$("pToken").value.trim()||raw.get("pub.token");
+const busy=v=>["pubBtn","pubFile","npBtn","forgetBtn"].forEach(id=>$(id).disabled=v);
+$("pubBtn").onclick=async()=>{
+  const P=PUB,code=$("pCode").value.trim(),label=$("pLabel").value.trim(),token=tokenNow();
+  const fail=t=>say("pubMsg",t,"err");
+  if(!P)return;
+  if(!label)return fail(T("Enter a report name."));
+  if(code.length<12)return fail(T("The access code needs at least 12 characters."));
+  if(!$("pCode2Wrap").hidden&&code!==$("pCode2").value.trim())return fail(T("The two access codes are different."));
+  if(!token)return fail(T("Paste your GitHub token first."));
+  busy(true);say("pubMsg",T("Encrypting…"));
+  try{
+    await new Promise(r=>setTimeout(r,50));
+    let live=null;try{const r=await fetch("stock.dat",{cache:"no-store"});if(r.ok)live=await r.json()}catch(e){}
+    if(live&&live.data){
+      if(live.count&&P.r.length<live.count*0.7&&!confirm(T("This report has {a} SKU, but the report in the app has {b}. Publish anyway?",{a:P.r.length,b:live.count})))return say("pubMsg",T("Not published."));
+      let same=true;try{await decryptFile(live,code)}catch(e){same=false}
+      if(!same&&!confirm(T("This access code is different from the one used last time. Employees will have to enter the new code. Publish anyway?")))return say("pubMsg",T("Not published."));
+    }
+    const iter=200000,salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+    const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveKey"]);
+    const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:iter,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt"]);
+    const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(P))));
+    const file={v:1,label,updated:new Date().toISOString(),count:P.r.length,iter,salt:toB64(salt),iv:toB64(iv),data:toB64(ct)};
+    if((await decryptFile(file,code)).r.length!==P.r.length)throw new Error("verify");
+    say("pubMsg",T("Uploading…"));
+    const err=await putFile(token,"stock.dat",JSON.stringify(file),"Stock report "+label);
+    if(err)return fail(err);
+    raw.set("pub.code",code);raw.set("pub.token",token);$("pToken").value="";$("pCode2Wrap").hidden=true;
+    /* use the new report on this phone immediately */
+    LS.set("sdm.pubAt",file.updated);
+    LS.set("sdm.code",code);LS.set("sdm.central",{updated:file.updated,label,P});
+    buildDB(expand(P),{label});F.g=F.m=F.c="";F.seasons.clear();F.sizes.clear();renderFilters();
+    $("syncCard").hidden=false;$("codeForm").hidden=true;setSync(T("Stock report updated: {l} (updated {t}).",{l:label,t:fmtT(file.updated)}),"ok");
+    renderSettings();say("pubMsg",T("Published: {l} ({n} SKU). Other phones get it within about 10 minutes.",{l:label,n:P.r.length.toLocaleString("en-US")}),"ok");
+  }catch(e){fail(T("Could not publish. Check the internet connection and try again."))}
+  finally{busy(false);$("pubBtn").disabled=!PUB}
+};
+$("npBtn").onclick=async()=>{
+  const a=$("np1").value.trim(),b=$("np2").value.trim(),token=tokenNow();
+  if(a.length<10)return say("npMsg",T("Use at least 10 characters."),"err");
+  if(a!==b)return say("npMsg",T("The two passwords are different."),"err");
+  if(!token)return say("npMsg",T("Paste your GitHub token first."),"err");
+  busy(true);say("npMsg",T("Uploading…"));
+  try{
+    const salt=crypto.getRandomValues(new Uint8Array(16)),iter=200000;
+    const rec={salt:toB64(salt),iter,hash:toB64(await bits(a,salt,iter))};
+    const err=await putFile(token,"admin.json",JSON.stringify(rec),"Change admin password");
+    if(err)say("npMsg",err,"err");
+    else{LS.set("sdm.admin",rec);raw.set("pub.token",token);$("np1").value=$("np2").value="";say("npMsg",T("Password changed. Other phones use it within about 10 minutes."),"ok")}
+  }catch(e){say("npMsg",T("Could not publish. Check the internet connection and try again."),"err")}
+  busy(false);$("pubBtn").disabled=!PUB;
+};
 
 let tt;function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
 
-loadData();renderFilters();renderRecent();syncCentral(false);
+translatePage();loadData();renderFilters();renderRecent();syncCentral(false);
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}
 })();
 </script>
