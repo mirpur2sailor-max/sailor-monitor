@@ -241,7 +241,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
     <section class="card" id="lockCard">
       <h2 class="sec-title" data-t9n>Admin settings</h2>
       <form id="lockForm" class="stack" autocomplete="off" style="gap:10px">
-        <label class="f"><span data-t9n>Admin password</span><input type="password" id="admIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label class="f"><span data-t9n>Admin password</span><input type="password" id="admIn" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
         <button class="btn" type="submit" data-t9n>Unlock</button>
         <div class="small upmsg" id="lockMsg" role="status" aria-live="polite"></div>
       </form>
@@ -268,6 +268,8 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
           <label class="f" id="pCode2Wrap"><span data-t9n>Repeat the access code</span><input type="password" id="pCode2" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label>
         </div>
         <label class="f"><span data-t9n>GitHub token</span><input type="password" id="pToken" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label class="check"><input type="checkbox" id="pSave"> <span data-t9n>Save the token and access code on this device</span></label>
+        <div class="muted small" data-t9n>Tick this only on an admin device. They are saved after a successful publish.</div>
         <button class="btn" id="pubBtn" type="button" disabled data-t9n>Publish to app</button>
         <div class="small upmsg" id="pubMsg" role="status" aria-live="polite"></div>
         <details><summary data-t9n>How to create a GitHub token</summary>
@@ -534,6 +536,8 @@ const BN={
 "Access code (employees enter this once)": "অ্যাক্সেস কোড (স্টাফ একবার দেবে)",
 "Repeat the access code": "কোডটি আবার দিন",
 "GitHub token": "GitHub টোকেন",
+"Save the token and access code on this device":"এই ডিভাইসে টোকেন ও অ্যাক্সেস কোড সেভ রাখুন",
+"Tick this only on an admin device. They are saved after a successful publish.":"শুধু অ্যাডমিন ডিভাইসে টিক দিন। পাবলিশ সফল হলে সেভ হবে।",
 "Saved on this phone": "এই ফোনে সেভ করা আছে",
 "Publish to app": "অ্যাপে পাবলিশ করুন",
 "How to create a GitHub token": "GitHub টোকেন বানানোর নিয়ম",
@@ -1157,13 +1161,16 @@ function renderSettings(){
   document.querySelectorAll("#setLang .chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===LANG));
   document.querySelectorAll("#setTheme .chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===theme));
   $("setSound").checked=SOUND;
-  $("pToken").placeholder=LS.get("pub.token")?T("Saved on this phone"):"github_pat_…";
+  $("pSave").checked=!!raw.get("pub.token");
+  $("pToken").placeholder=raw.get("pub.token")?T("Saved on this phone"):"github_pat_…";
 }
 $("setLang").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;LANG=b.dataset.v;LS.set("sdm.lang",LANG);translatePage();$("syncMsg").textContent="";renderFilters();renderSettings();syncCentral(false)};
 $("setTheme").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;const v=b.dataset.v;
   if(v==="auto"){LS.del("sdm.theme");document.documentElement.removeAttribute("data-theme")}else{LS.set("sdm.theme",v);document.documentElement.setAttribute("data-theme",v)}renderSettings()};
 $("setSound").onchange=e=>{SOUND=e.target.checked;LS.set("sdm.sound",SOUND)};
-$("forgetBtn").onclick=()=>{LS.del("pub.code");LS.del("pub.token");["pub.code","pub.token"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});$("pToken").value=$("pCode").value=$("pCode2").value="";$("pCode2Wrap").hidden=false;renderSettings();toast(T("Removed from this phone."))};
+const forgetSaved=()=>{LS.del("pub.code");LS.del("pub.token")};
+$("pSave").onchange=e=>{if(!e.target.checked&&raw.get("pub.token")){$("pToken").value=raw.get("pub.token");forgetSaved();$("pToken").placeholder="github_pat_…";toast(T("Removed from this phone."))}};
+$("forgetBtn").onclick=()=>{forgetSaved();$("pSave").checked=false;$("pToken").value=$("pCode").value=$("pCode2").value="";$("pCode2Wrap").hidden=false;renderSettings();toast(T("Removed from this phone."))};
 $("clearRecent").onclick=()=>{LS.del("sdm.sections");renderRecent();toast(T("Recent sections cleared."))};
 
 /* publisher.html stores these two as plain strings, so keep the same format */
@@ -1252,7 +1259,8 @@ $("pubBtn").onclick=async()=>{
     say("pubMsg",T("Uploading…"));
     const err=await putFile(token,"stock.dat",JSON.stringify(file),"Stock report "+label);
     if(err)return fail(err);
-    raw.set("pub.code",code);raw.set("pub.token",token);$("pToken").value="";$("pCode2Wrap").hidden=true;
+    if($("pSave").checked){raw.set("pub.code",code);raw.set("pub.token",token);$("pToken").value=""}else forgetSaved();
+    $("pCode2Wrap").hidden=true;
     /* use the new report on this phone immediately */
     LS.set("sdm.pubAt",file.updated);
     LS.set("sdm.code",code);LS.set("sdm.central",{updated:file.updated,label,P});
@@ -1273,7 +1281,7 @@ $("npBtn").onclick=async()=>{
     const rec={salt:toB64(salt),iter,hash:toB64(await bits(a,salt,iter))};
     const err=await putFile(token,"admin.json",JSON.stringify(rec),"Change admin password");
     if(err)say("npMsg",err,"err");
-    else{LS.set("sdm.admin",rec);raw.set("pub.token",token);$("np1").value=$("np2").value="";say("npMsg",T("Password changed. Other phones use it within about 10 minutes."),"ok")}
+    else{LS.set("sdm.admin",rec);$("np1").value=$("np2").value="";say("npMsg",T("Password changed. Other phones use it within about 10 minutes."),"ok")}
   }catch(e){say("npMsg",T("Could not publish. Check the internet connection and try again."),"err")}
   busy(false);$("pubBtn").disabled=!PUB;
 };
