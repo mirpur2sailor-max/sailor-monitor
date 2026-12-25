@@ -193,6 +193,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
       <label class="f">Gender<select id="fG"></select></label>
       <label class="f">Master Category<select id="fM"></select></label>
       <label class="f">Category<select id="fC"></select></label>
+      <label class="f">Season<select id="fA"></select></label>
       <div class="f" id="szWrap" style="font-weight:600;font-size:.88rem">
         <span id="szLabel">Size (select one or more)</span>
         <div class="chips" id="fS" role="group" aria-labelledby="szLabel" style="margin-top:6px"></div>
@@ -330,13 +331,16 @@ function sizeRank(s){
 }
 function cmpSize(a,b){const x=sizeRank(a),y=sizeRank(b);return x[0]-y[0]||x[1]-y[1]||String(x[2]).localeCompare(y[2])}
 const cmpStr=(a,b)=>String(a).localeCompare(String(b));
+/* newest year first, then by name: WINTER 2026 before WINTER 2025 */
+const seasonYear=s=>Number((String(s).match(/(19|20)\d\d/)||[0])[0]);
+const cmpSeason=(a,b)=>seasonYear(b)-seasonYear(a)||cmpStr(a,b);
 
 let DB=null; // {rows, byBc, info}
 function buildDB(arr,info){
   const rows=[],byBc=new Map();
   for(const a of arr){
     const bal=Number(a[7])||0; if(bal<=0||!a[0]) continue;
-    const r={b:String(a[0]).trim().toUpperCase(),st:a[1],co:a[2],g:a[3],m:a[4],c:a[5],s:String(a[6]),n:bal,p:Number(a[8])||0};
+    const r={b:String(a[0]).trim().toUpperCase(),st:a[1],co:a[2],g:a[3],m:a[4],c:a[5],s:String(a[6]),n:bal,p:Number(a[8])||0,a:String(a[9]||"")};
     rows.push(r); byBc.set(r.b,r);
   }
   DB={rows,byBc,info};
@@ -350,7 +354,7 @@ async function decryptFile(f,code){
   const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(f.iv)},key,b64(f.data));
   return JSON.parse(new TextDecoder().decode(pt));
 }
-function expand(P){return P.r.map(a=>[a[0],P.s[a[1]],P.c[a[2]],P.g[a[3]],P.m[a[4]],P.k[a[5]],P.z[a[6]],a[7],a[8]])}
+function expand(P){return P.r.map(a=>[a[0],P.s[a[1]],P.c[a[2]],P.g[a[3]],P.m[a[4]],P.k[a[5]],P.z[a[6]],a[7],a[8],P.a?P.a[a[9]]:""])}
 function setSync(txt,cls){const m=$("syncMsg");m.textContent=txt;m.className="small upmsg"+(cls?" "+cls:"")}
 const fmtT=iso=>{try{return new Date(iso).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return iso}};
 let syncing=false,lastSync=0;
@@ -372,7 +376,7 @@ async function syncCentral(manual){
     try{
       const P=await decryptFile(f,code);
       LS.set("sdm.central",{updated:f.updated,label:f.label,P});
-      buildDB(expand(P),{label:f.label});F.g=F.m=F.c="";F.sizes.clear();renderFilters();
+      buildDB(expand(P),{label:f.label});F.g=F.m=F.c=F.a="";F.sizes.clear();renderFilters();
       $("codeForm").hidden=true;setSync("Stock report updated: "+f.label+" (updated "+fmtT(f.updated)+").","ok");
     }catch(e){LS.del("sdm.code");$("codeForm").hidden=false;pending=f;setSync("The access code did not work. Enter it again.","err")}
   }finally{syncing=false}
@@ -384,7 +388,7 @@ $("codeForm").onsubmit=async e=>{
   try{
     const P=await decryptFile(pending,code);
     LS.set("sdm.code",code);LS.set("sdm.central",{updated:pending.updated,label:pending.label,P});
-    buildDB(expand(P),{label:pending.label});F.g=F.m=F.c="";F.sizes.clear();renderFilters();
+    buildDB(expand(P),{label:pending.label});F.g=F.m=F.c=F.a="";F.sizes.clear();renderFilters();
     $("codeIn").value="";$("codeForm").hidden=true;setSync("Stock report loaded: "+pending.label+" (updated "+fmtT(pending.updated)+").","ok");
   }catch(err){setSync("That code is not correct. Check it and try again.","err")}
 };
@@ -400,10 +404,10 @@ function loadData(){
 }
 
 /* ---------- filters ---------- */
-const F={g:"",m:"",c:"",sizes:new Set(),mode:LS.get("sdm.mode")==="style"?"style":"size"};
+const F={g:"",m:"",c:"",a:"",sizes:new Set(),mode:LS.get("sdm.mode")==="style"?"style":"size"};
 const uniq=(rows,k)=>[...new Set(rows.map(r=>r[k]))];
 /* In Style & Colour mode the size filter is ignored: one scan of ANY size counts for the whole style-colour. */
-function matches(r,f){return (!f.g||r.g===f.g)&&(!f.m||r.m===f.m)&&(!f.c||r.c===f.c)&&(f.mode==="style"||!f.sizes.size||f.sizes.has(r.s))}
+function matches(r,f){return (!f.g||r.g===f.g)&&(!f.m||r.m===f.m)&&(!f.c||r.c===f.c)&&(!f.a||r.a===f.a)&&(f.mode==="style"||!f.sizes.size||f.sizes.has(r.s))}
 const scKey=r=>r.st+"|"+r.co;
 const MODE_HELP={
   size:"Every size must be on display. The refill list shows each missing size.",
@@ -429,7 +433,9 @@ function renderFilters(){
   fillSel($("fM"),uniq(R1,"m").sort(cmpStr),F.m,"All Master Category"); F.m=$("fM").value;
   const R2=R1.filter(r=>!F.m||r.m===F.m);
   fillSel($("fC"),uniq(R2,"c").sort(cmpStr),F.c,"All Category"); F.c=$("fC").value;
-  const R3=R2.filter(r=>!F.c||r.c===F.c);
+  const R2c=R2.filter(r=>!F.c||r.c===F.c);
+  fillSel($("fA"),uniq(R2c,"a").filter(Boolean).sort(cmpSeason),F.a,"All Season"); F.a=$("fA").value;
+  const R3=R2c.filter(r=>!F.a||r.a===F.a);
   const sizes=uniq(R3,"s").sort(cmpSize);
   for(const s of [...F.sizes]) if(!sizes.includes(s)) F.sizes.delete(s);
   const box=$("fS");box.innerHTML="";
@@ -443,18 +449,20 @@ function renderFilters(){
   const styles=new Set(sel.map(r=>r.st+"|"+r.co));
   const pcs=sel.reduce((a,r)=>a+r.n,0);
   if(!R.length){const central=!$("syncCard").hidden;$("fPreview").textContent=central?"No stock report loaded yet. Use the Stock report box above.":"No stock report loaded yet. Open the instructions below and choose your stock report file.";if(!central&&$("updHelp").hidden)$("helpBtn").click();renderBar();return}
-  $("fPreview").innerHTML=F.mode==="style"
-    ?"This section has <b>"+styles.size.toLocaleString("en-US")+"</b> style-colours to check ("+sel.length.toLocaleString("en-US")+" SKU), system stock <b>"+pcs.toLocaleString("en-US")+"</b> pcs"
-    :"This section has <b>"+sel.length.toLocaleString("en-US")+"</b> SKU ("+styles.size.toLocaleString("en-US")+" style-colours), system stock <b>"+pcs.toLocaleString("en-US")+"</b> pcs";
+  const nStyle=new Set(sel.map(r=>r.st)).size;
+  const cnt=(n,one,many)=>"<b>"+n.toLocaleString("en-US")+"</b> "+(n===1?one:many);
+  $("fPreview").innerHTML="This section has "+cnt(nStyle,"style","styles")+", "+cnt(styles.size,"colour","colours")+(F.mode==="style"?" to check":"")+", "+cnt(sel.length,"SKU","SKU")+", system stock "+cnt(pcs,"pc","pcs");
   renderBar();
 }
-$("fG").onchange=e=>{F.g=e.target.value;F.m="";F.c="";F.sizes.clear();renderFilters()};
-$("fM").onchange=e=>{F.m=e.target.value;F.c="";F.sizes.clear();renderFilters()};
-$("fC").onchange=e=>{F.c=e.target.value;F.sizes.clear();renderFilters()};
+$("fG").onchange=e=>{F.g=e.target.value;F.m="";F.c="";F.a="";F.sizes.clear();renderFilters()};
+$("fM").onchange=e=>{F.m=e.target.value;F.c="";F.a="";F.sizes.clear();renderFilters()};
+$("fC").onchange=e=>{F.c=e.target.value;F.a="";F.sizes.clear();renderFilters()};
+$("fA").onchange=e=>{F.a=e.target.value;F.sizes.clear();renderFilters()};
 
-function keyOf(f){return (f.mode==="style"?"S:":"")+[f.g,f.m,f.c,f.mode==="style"?"":[...f.sizes].sort(cmpSize).join(",")].join("|")}
+function keyOf(f){return (f.mode==="style"?"S:":"")+[f.g,f.m,f.c,f.mode==="style"?"":[...f.sizes].sort(cmpSize).join(",")].join("|")+(f.a?"|"+f.a:"")}
 function labelOf(f){
   const p=[f.g||"All Gender",f.m||"All Master",f.c||"All Category"];
+  if(f.a)p.push(f.a);
   if(f.mode==="style")return p.join(" › ")+" · Style & Colour";
   return p.join(" › ")+(f.sizes.size?" · Size "+[...f.sizes].sort(cmpSize).join(", "):" · All Sizes");
 }
@@ -478,7 +486,7 @@ function renderRecent(){
     b.innerHTML='<span class="l"><span class="t"></span><span class="muted small" style="display:block"></span></span><span class="badge '+cls+'">'+txt+'</span>';
     b.querySelector(".t").textContent=s.label;
     b.querySelector(".muted").textContent="Last scan "+ago(s.last.t)+" · "+s.last.missing.length+" needed refill";
-    b.onclick=()=>{F.g=s.f.g;F.m=s.f.m;F.c=s.f.c;F.sizes=new Set(s.f.sizes);F.mode=s.f.mode==="style"?"style":"size";renderFilters();startScan();window.scrollTo(0,0)};
+    b.onclick=()=>{F.g=s.f.g;F.m=s.f.m;F.c=s.f.c;F.a=s.f.a||"";F.sizes=new Set(s.f.sizes);F.mode=s.f.mode==="style"?"style":"size";renderFilters();startScan();window.scrollTo(0,0)};
     box.appendChild(b);
   }
 }
@@ -489,7 +497,7 @@ let SS=null,view="setup",tab="refill",camera=null,cameraOn=false;
 function startScan(){
   const exp=DB.rows.filter(r=>matches(r,F));
   if(!exp.length){toast("No items match this selection");return}
-  SS={mode:F.mode,f:{g:F.g,m:F.m,c:F.c,sizes:[...F.sizes],mode:F.mode},key:keyOf(F),label:labelOf(F),
+  SS={mode:F.mode,f:{g:F.g,m:F.m,c:F.c,a:F.a,sizes:[...F.sizes],mode:F.mode},key:keyOf(F),label:labelOf(F),
       expected:exp,expSet:new Set(exp.map(r=>r.b)),scans:new Map(),outside:new Map(),log:[],done:new Set(),started:Date.now(),prev:(sections()[keyOf(F)]||{}).last||null};
   show("scan");updateScan();$("last").className="last idle";$("last").textContent="Scanned items appear here.";
   setTimeout(()=>$("bcIn").focus(),50);
@@ -821,12 +829,14 @@ const ALIAS={
   colour:["COLOUR","COLOR"],
   size:["SIZE"],
   balance:["BALANCE","STOCK","CLOSING STOCK","STOCK QTY","BAL","QTY"],
-  mrp:["MRP","PRICE","SALE PRICE"]};
+  mrp:["MRP","PRICE","SALE PRICE"],
+  season:["SEASON","SEASON NAME","A02"]};
 const NEEDED=["barcode","gender","master","category","style","colour","size","balance","mrp"];
+const COLS=NEEDED.concat("season");
 const normH=s=>String(s==null?"":s).toUpperCase().replace(/[_\.]+/g," ").replace(/\s+/g," ").trim();
 function mapHeader(row){
   const idx={};
-  row.forEach((h,i)=>{const n=normH(h);if(!n)return;for(const k of NEEDED){if(idx[k]===undefined&&ALIAS[k].includes(n))idx[k]=i}});
+  row.forEach((h,i)=>{const n=normH(h);if(!n)return;for(const k of COLS){if(idx[k]===undefined&&ALIAS[k].includes(n))idx[k]=i}});
   return idx;
 }
 function readFileBuffer(f){
@@ -865,18 +875,18 @@ $("upFile").onchange=async e=>{
       const bal=Number(String(g(r,"balance")).replace(/,/g,""));
       if(!bc||!(bal>0)){if(bc)skipped++;continue}
       arr.push([bc,String(g(r,"style")).trim(),String(g(r,"colour")).trim()||"N/A",String(g(r,"gender")).trim()||"OTHERS",
-        String(g(r,"master")).trim()||"OTHERS",String(g(r,"category")).trim()||"OTHERS",String(g(r,"size")).trim(),bal,Number(String(g(r,"mrp")).replace(/,/g,""))||0]);
+        String(g(r,"master")).trim()||"OTHERS",String(g(r,"category")).trim()||"OTHERS",String(g(r,"size")).trim(),bal,Number(String(g(r,"mrp")).replace(/,/g,""))||0,String(g(r,"season")).trim()]);
     }
     if(!arr.length){setMsg("The file was read but no item has stock above zero. Nothing was changed.","err");return}
     const info={label:f.name.replace(/\.[^.]+$/,"")};
     buildDB(arr,info);
     const ok=LS.set("sdm.report",{rows:arr,info});
     $("resetData").hidden=false;
-    F.g=F.m=F.c="";F.sizes.clear();renderFilters();
+    F.g=F.m=F.c=F.a="";F.sizes.clear();renderFilters();
     setMsg("Stock report updated: "+arr.length.toLocaleString("en-US")+" SKU with stock from sheet \""+best.name+"\" ("+skipped.toLocaleString("en-US")+" zero or negative stock rows ignored)."+(ok?"":" Saved for this session only; the phone's storage is full or blocked, so upload again after reopening."),"ok");
   }catch(err){setMsg("Could not read the file ("+(err&&err.message?err.message:"unknown error")+"). Open it in Excel, save a copy as .xlsx, and try again.","err")}
 };
-$("resetData").onclick=()=>{LS.del("sdm.report");$("resetData").hidden=true;buildDB(EMBED,EMBED_INFO);F.g=F.m=F.c="";F.sizes.clear();renderFilters();setMsg(EMBED.length?"Original report restored.":"Saved report removed. Upload a stock report to continue.","ok")};
+$("resetData").onclick=()=>{LS.del("sdm.report");$("resetData").hidden=true;buildDB(EMBED,EMBED_INFO);F.g=F.m=F.c=F.a="";F.sizes.clear();renderFilters();setMsg(EMBED.length?"Original report restored.":"Saved report removed. Upload a stock report to continue.","ok")};
 
 let tt;function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
 
